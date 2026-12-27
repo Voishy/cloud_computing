@@ -1,15 +1,22 @@
 """The web part: check the request, ask the scorer, shape the answer."""
 
 import logging
+import os
 import shutil
+import signal
+import threading
+import time
+from collections.abc import Callable
+from contextlib import asynccontextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Annotated, BinaryIO
 
 import soundfile as sf
-from fastapi import FastAPI, Form, UploadFile
+from fastapi import FastAPI, Form, Request, Response, UploadFile
 
 from voishy_api.errors import Problem, ProblemBody, add_handlers, describe
+from voishy_api.limits import Busy, Limiter, Turnstile
 from voishy_api.schemas import Health, Scores, SoundScore, WordScore
 from voishy_api.scoring import Rating, Scorer, Unclear, UnknownWords, Word, find_words
 from voishy_api.settings import Settings
@@ -17,6 +24,7 @@ from voishy_api.settings import Settings
 NEEDS_PRACTICE_BELOW = 6
 # Others are no speech recordings, and an odd rate makes the conversion to 16 kHz very slow.
 RATES = range(8_000, 48_001)
+BUSY_SECONDS = 10
 log = logging.getLogger("voishy")
 
 
@@ -78,25 +86,75 @@ def _shape(rating: Rating, words: list[Word], model: str) -> Scores:
     )
 
 
+def _load(scorer: Scorer, ready: threading.Event) -> None:
+    started = time.monotonic()
+    try:
+        scorer.load()
+    except Exception:
+        # Without a model the server is useless. Stop it, so that Docker starts it again.
+        log.exception("the model could not be loaded")
+        os.kill(os.getpid(), signal.SIGTERM)
+        return
+    log.info("model %s loaded in %.1f s", scorer.model, time.monotonic() - started)
+    ready.set()
+
+
 def create_app(scorer: Scorer, settings: Settings | None = None) -> FastAPI:
     limits = settings or Settings()
+    limiter = Limiter(limits.per_minute, limits.per_day, limits.total_per_day)
+    turnstile, ready = Turnstile(limits.waiting), threading.Event()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        loading = threading.Thread(target=_load, args=(scorer, ready), daemon=True)
+        loading.start()
+        loading.join(0.2)  # a fake scorer is ready before the first request
+        yield
+
     app = FastAPI(
         title="Voishy scoring API",
         version="1.0.0",
         description="Scores how one English sentence was said. Nothing is stored.",
         separate_input_output_schemas=False,
+        lifespan=lifespan,
     )
     add_handlers(app, limits.max_upload_bytes)
 
-    @app.get("/health", summary="Is the model ready?")
-    def health() -> Health:
-        return Health(status="ok", model=scorer.model)
+    @app.middleware("http")
+    async def log_scores(request: Request, call_next: Callable):
+        started = time.monotonic()
+        response = await call_next(request)
+        if request.url.path == "/v1/scores":
+            code = getattr(request.state, "code", "ok")
+            took = time.monotonic() - started
+            log.info("scores %d %s %.1f s", response.status_code, code, took)
+        return response
+
+    @app.get("/health", summary="Is the model ready?", responses={503: {"model": Health}})
+    def health(response: Response) -> Health:
+        if not ready.is_set():
+            response.status_code = 503
+        return Health(status="ok" if ready.is_set() else "loading", model=scorer.model)
 
     @app.post("/v1/scores", summary="Score one recorded sentence", responses=describe())
-    def scores(audio: UploadFile, text: Annotated[str, Form()]) -> Scores:
+    def scores(request: Request, audio: UploadFile, text: Annotated[str, Form()]) -> Scores:
         words = _check_text(text, limits)
         _check_recording(audio.file, limits)
-        return _shape(_ask(scorer, audio.file, text), words, scorer.model)
+        if not ready.is_set():
+            raise Problem("server_busy", "The model is loading.", retry_after=BUSY_SECONDS)
+        try:
+            with turnstile.place():
+                # Behind a proxy, uvicorn puts the real address here, if it trusts the proxy.
+                wait = limiter.take(request.client.host if request.client else "unknown")
+                if wait is not None:
+                    detail = "The limit for this address or for today is reached."
+                    raise Problem("too_many_requests", detail, retry_after=wait)
+                with turnstile.turn():
+                    rating = _ask(scorer, audio.file, text)
+        except Busy:
+            detail = "Others are being scored."
+            raise Problem("server_busy", detail, retry_after=BUSY_SECONDS) from None
+        return _shape(rating, words, scorer.model)
 
     make_schema = app.openapi
 

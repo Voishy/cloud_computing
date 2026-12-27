@@ -33,8 +33,8 @@ class Scores(FakeScorer):
 
 
 def ask(scorer, text="sea"):
-    client = TestClient(create_app(scorer), raise_server_exceptions=False)
-    return client.post("/v1/scores", files={"audio": make_audio()}, data={"text": text})
+    with TestClient(create_app(scorer), raise_server_exceptions=False) as client:
+        return client.post("/v1/scores", files={"audio": make_audio()}, data={"text": text})
 
 
 def test_a_word_just_below_six_still_needs_practice():

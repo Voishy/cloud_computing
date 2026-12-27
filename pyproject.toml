@@ -15,7 +15,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["httpx2>=2.18", "pytest>=8", "ruff>=0.6", "pyright>=1.1.380", "pip-audit>=2.7"]
+# The machine learning repo at a fixed commit. Change it in a PR of its own.
+model = [
+    "voishy-scoring[phoneme] @ https://github.com/Voishy/machine_learning/archive/9b0912d059bea2f371fb689d60c89ff285ab5158.zip",
+]
+dev = ["voishy-api[model]", "httpx2>=2.18", "pytest>=8", "ruff>=0.6", "pyright>=1.1.380", "pip-audit>=2.7"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

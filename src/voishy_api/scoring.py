@@ -37,7 +37,13 @@ class UnknownWords(Exception):
 class Scorer(Protocol):
     model: str
 
-    def score(self, wav: Path, text: str) -> Rating: ...
+    def load(self) -> None:
+        """Slow work before the first recording."""
+        ...
+
+    def score(self, wav: Path, text: str) -> Rating:
+        """Raises `Unclear` or `UnknownWords`. Never called twice at the same time."""
+        ...
 
 
 def _units(text: str) -> int:
@@ -61,6 +67,9 @@ class FakeScorer:
     """The same answer for every recording. "blorpt" and "unclear" give the two refusals."""
 
     model = "fake"
+
+    def load(self) -> None:
+        pass
 
     def score(self, wav: Path, text: str) -> Rating:
         words = [word.text for word in find_words(text)]
