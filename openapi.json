@@ -1,0 +1,305 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Voishy scoring API",
+    "description": "Scores how one English sentence was said. Nothing is stored.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Is the model ready?",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/scores": {
+      "post": {
+        "summary": "Score one recorded sentence",
+        "operationId": "scores_v1_scores_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_scores_v1_scores_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Scores"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`upload_too_large`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`not_wav`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`recording_too_long`, `text_too_long`, `text_empty`, `unknown_words`, `recording_unclear`, `invalid_request`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_requests`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`internal_error`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`server_busy`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Body_scores_v1_scores_post": {
+        "properties": {
+          "audio": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Audio"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audio",
+          "text"
+        ],
+        "title": "Body_scores_v1_scores_post"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "model"
+        ],
+        "title": "Health"
+      },
+      "Scores": {
+        "properties": {
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "0 to 10, not rescaled. Native speakers get about 8."
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/WordScore"
+            },
+            "type": "array",
+            "title": "Words"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "score",
+          "words",
+          "model"
+        ],
+        "title": "Scores"
+      },
+      "SoundScore": {
+        "properties": {
+          "sound": {
+            "type": "string",
+            "title": "Sound",
+            "description": "A CMUdict sound without stress, such as `IY`."
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sound",
+          "score"
+        ],
+        "title": "SoundScore"
+      },
+      "WordScore": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start",
+            "description": "Position in the sent text, in UTF-16 units as in Kotlin."
+          },
+          "end": {
+            "type": "integer",
+            "title": "End",
+            "description": "Position after the word."
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "needs_practice": {
+            "type": "boolean",
+            "title": "Needs Practice",
+            "description": "False does not mean correct: the beta misses most badly said words."
+          },
+          "sounds": {
+            "items": {
+              "$ref": "#/components/schemas/SoundScore"
+            },
+            "type": "array",
+            "title": "Sounds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "start",
+          "end",
+          "score",
+          "needs_practice",
+          "sounds"
+        ],
+        "title": "WordScore"
+      },
+      "ProblemBody": {
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "code": {
+            "enum": [
+              "upload_too_large",
+              "not_wav",
+              "recording_too_long",
+              "text_too_long",
+              "text_empty",
+              "unknown_words",
+              "recording_unclear",
+              "invalid_request",
+              "too_many_requests",
+              "server_busy",
+              "internal_error"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "words": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only with `unknown_words`.",
+            "title": "Words"
+          }
+        },
+        "required": [
+          "title",
+          "status",
+          "detail",
+          "code"
+        ],
+        "title": "ProblemBody",
+        "type": "object"
+      }
+    }
+  }
+}

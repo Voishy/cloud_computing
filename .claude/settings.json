@@ -7,7 +7,9 @@
   "permissions": {
     "deny": [
       "Edit(.github/workflows/**)",
-      "Write(.github/workflows/**)"
+      "Write(.github/workflows/**)",
+      "Edit(tests/acceptance/**)",
+      "Write(tests/acceptance/**)"
     ]
   }
 }
