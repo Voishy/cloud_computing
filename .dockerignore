@@ -1,0 +1,6 @@
+*
+!src
+!pyproject.toml
+!README.md
+!constraints.txt
+**/__pycache__

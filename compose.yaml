@@ -1,0 +1,22 @@
+services:
+  api:
+    build: .
+    image: voishy-api
+    restart: unless-stopped
+    # Only this computer reaches it. A web server with HTTPS stands in front.
+    ports: ["127.0.0.1:${VOISHY_PORT:-8000}:8000"]
+    environment:
+      VOISHY_PER_MINUTE: ${VOISHY_PER_MINUTE:-10}
+      VOISHY_PER_DAY: ${VOISHY_PER_DAY:-100}
+      VOISHY_TOTAL_PER_DAY: ${VOISHY_TOTAL_PER_DAY:-500}
+    mem_limit: 3500m
+    memswap_limit: 3500m
+    cpus: 2
+    pids_limit: 200
+    read_only: true
+    # Recordings only touch memory, never the disk.
+    tmpfs: ["/tmp:size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      options: {max-size: "10m", max-file: "3"}
