@@ -2,7 +2,7 @@
 
 The server between the Voishy Android app and its [scoring model](https://github.com/Voishy/machine_learning). The app sends one recorded sentence and its text, and gets a score for the sentence, each word and each sound.
 
-**Status:** the API runs with a fake scorer. The real model comes next. See the [spec](docs/specs/scoring-api.md) and the [plan](docs/superpowers/plans/2026-12-27-scoring-api.md). What came before: [the 2023 version](docs/legacy.md).
+**Status:** the API runs with a fake scorer. The real model comes next. The app uses it as in the [Android guide](docs/android.md). See the [spec](docs/specs/scoring-api.md) and the [plan](docs/superpowers/plans/2026-12-27-scoring-api.md). What came before: [the 2023 version](docs/legacy.md).
 
 ```bash
 pip install -e .[dev]
