@@ -45,7 +45,7 @@ The model sits behind one small interface, so A can become B without changing th
 ```
 
 - Scores run from 0 to 10 with one decimal and are not rescaled. Native speakers get about 8, so the app must not present 10 as normal.
-- `start` and `end` are character positions in the sent text, so the app can colour the word.
+- `start` and `end` are positions in the sent text, in UTF-16 units as in Kotlin, so the app can colour the word.
 - `needs_practice` is true below 6, decided before rounding. The beta misses about three in four badly said words, so the app must not call an unmarked word correct.
 - `sound` is a CMUdict sound without its stress number.
 

@@ -7,10 +7,15 @@ name = "voishy-api"
 version = "0.1.0"
 description = "The server between the Voishy app and its scoring model"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "fastapi>=0.168",
+    "python-multipart>=0.0.37",
+    "soundfile>=0.12",
+    "uvicorn>=0.58",
+]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6", "pyright>=1.1.380", "pip-audit>=2.7"]
+dev = ["httpx2>=2.18", "pytest>=8", "ruff>=0.6", "pyright>=1.1.380", "pip-audit>=2.7"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
