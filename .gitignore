@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.egg-info/
+.superpowers/
+.env
+serviceAccountKey.json
+*.safetensors
+*.wav
