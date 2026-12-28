@@ -8,7 +8,13 @@ version = "0.1.0"
 description = "The server between the Voishy app and its scoring model"
 requires-python = ">=3.12"
 dependencies = [
+    "django>=5.2,<5.3",
+    "djangorestframework>=3.18",
+    "drf-spectacular>=0.30",
     "fastapi>=0.168",
+    "gunicorn>=27",
+    "httpx2>=2.18",
+    "psycopg[binary]>=3.3",
     "python-multipart>=0.0.37",
     "soundfile>=0.12",
     "uvicorn>=0.58",
@@ -19,14 +25,24 @@ dependencies = [
 model = [
     "voishy-scoring[phoneme] @ https://github.com/Voishy/machine_learning/archive/e0f9a4e4c10d6bc101437a061eb6a510da4623b6.zip",
 ]
-dev = ["voishy-api[model]", "httpx2>=2.18", "pytest>=8", "ruff>=0.6", "pyright>=1.1.380", "pip-audit>=2.7"]
+dev = [
+    "voishy-api[model]",
+    "django-stubs>=6.1",
+    "djangorestframework-stubs>=3.18",
+    "pytest>=8",
+    "pytest-django>=4.14",
+    "ruff>=0.6",
+    "pyright>=1.1.380",
+    "pip-audit>=2.7",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "tests"]
+DJANGO_SETTINGS_MODULE = "settings_for_tests"
 
 [tool.ruff]
 line-length = 100
