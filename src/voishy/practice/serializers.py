@@ -52,6 +52,15 @@ class ProblemBody(serializers.Serializer):
     )
 
 
+# What every address with a key can answer.
+USUAL_ERRORS: tuple[Code, ...] = (
+    "device_unknown",
+    "device_blocked",
+    "too_many_requests",
+    "internal_error",
+)
+
+
 def problems(*codes: Code) -> dict[Any, OpenApiResponse]:
     """The error answers of an address, one for each status."""
     names: dict[int, list[str]] = {}

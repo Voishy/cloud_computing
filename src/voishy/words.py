@@ -3,6 +3,10 @@
 import re
 from dataclasses import dataclass
 
+from django.conf import settings
+
+from voishy.problems import Problem
+
 
 @dataclass(frozen=True)
 class Word:
@@ -28,3 +32,14 @@ def find_words(text: str) -> list[Word]:
         )
         for found in re.finditer(r"[^\W_]+(?:'[^\W_]+)*", plain)
     ]
+
+
+def check_text(text: str) -> list[Word]:
+    """The words of one sentence, or a `Problem` if the scorer would not take it."""
+    words, most = find_words(text), settings.VOISHY["max_words"]
+    longest = settings.VOISHY["max_characters"]
+    if not words:
+        raise Problem("text_empty", "Send the sentence that was read.")
+    if len(words) > most or len(text) > longest:
+        raise Problem("text_too_long", f"Send at most {most} words and {longest} characters.")
+    return words

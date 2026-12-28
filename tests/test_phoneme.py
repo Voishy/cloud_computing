@@ -44,3 +44,9 @@ def test_unknown_words_are_passed_on():
 @pytest.mark.parametrize("text", ["Let’s re-do SEA!", "'tis o'clock_two", "rock 'n' roll—now", "É"])
 def test_the_server_and_the_model_see_the_same_words(text):
     assert [word.text for word in find_words(text)] == split_words(text)
+
+
+def test_unknown_words_are_found_without_a_recording():
+    scorer = PhonemeScorer(Method())
+    assert scorer.unknown_words("The sea.\nShe sells.") == []
+    assert scorer.unknown_words("The blorpt.\n42 blorpt") == ["blorpt", "42"]

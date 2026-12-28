@@ -76,3 +76,15 @@ def test_the_status():
     assert scorer(ready).status() == (True, "fake")
     for bad in (httpx2.ConnectError("x"), httpx2.Response(500, text="x")):
         assert scorer(bad).status() == (False, "unknown")
+
+
+def test_unknown_words():
+    assert scorer(httpx2.Response(200, json={"unknown": ["x"]})).unknown_words("x") == ["x"]
+    broken = (
+        httpx2.ConnectError("x"),
+        httpx2.Response(502, text="x"),
+        httpx2.Response(200, json=[]),
+    )
+    for answer in broken:
+        with pytest.raises(Problem):
+            scorer(answer).unknown_words("x")

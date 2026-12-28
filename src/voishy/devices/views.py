@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 from voishy.devices import accounts
 from voishy.devices import serializers as shapes
 from voishy.devices.models import Phone
-from voishy.practice.serializers import problems
+from voishy.practice.serializers import USUAL_ERRORS, problems
 from voishy.problems import Problem
 from voishy.throttle import NewAccounts
 
@@ -39,9 +39,7 @@ class Devices(APIView):
 
 
 class Device(APIView):
-    errors = problems(
-        "invalid_request", "device_unknown", "device_blocked", "too_many_requests", "internal_error"
-    )
+    errors = problems("invalid_request", *USUAL_ERRORS)
 
     @extend_schema(summary="The account of this phone", responses={200: shapes.Account, **errors})
     def get(self, request: Request) -> Response:

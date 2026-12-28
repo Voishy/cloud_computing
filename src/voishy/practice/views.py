@@ -3,7 +3,6 @@
 from typing import BinaryIO, cast, get_args
 
 from django.apps import apps
-from django.conf import settings
 from drf_spectacular.utils import extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -16,7 +15,7 @@ from voishy.practice.apps import PracticeConfig
 from voishy.practice.visitor import visitor
 from voishy.problems import Code, Problem
 from voishy.scorer.base import Rating
-from voishy.words import Word, find_words
+from voishy.words import Word, check_text
 
 NEEDS_PRACTICE_BELOW = 6
 # The model did no work for these, so they do not count.
@@ -38,7 +37,7 @@ class Scores(APIView):
         audio, text = request.FILES.get("audio"), request.POST.get("text")
         if audio is None or audio.file is None or text is None:
             raise Problem("invalid_request", "Send audio and text.")
-        words = _check_text(text)
+        words = check_text(text)
         phone, limiter, address = cast(Phone, request.user), _practice().limiter, visitor(request)
         if (wait := accounts.take_turn(phone)) is not None:
             raise Problem("too_many_requests", "This phone is done for today.", retry_after=wait)
@@ -66,15 +65,6 @@ class Health(APIView):
         ready, model = _practice().scorer.status()
         body = {"status": "ok" if ready else "loading", "model": model}
         return Response(body, 200 if ready else 503)
-
-
-def _check_text(text: str) -> list[Word]:
-    words, most = find_words(text), settings.VOISHY["max_words"]
-    if not words:
-        raise Problem("text_empty", "Send the sentence that was read.")
-    if len(words) > most or len(text) > settings.VOISHY["max_characters"]:
-        raise Problem("text_too_long", f"Send at most {most} words.")
-    return words
 
 
 def _shape(rating: Rating, words: list[Word], model: str) -> dict:

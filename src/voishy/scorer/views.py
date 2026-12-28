@@ -43,3 +43,13 @@ class Status(APIView):
 
     def get(self, request: Request) -> Response:
         return Response({"ready": _desk().ready, "model": _desk().model})
+
+
+class Words(APIView):
+    authentication_classes = ()
+
+    def post(self, request: Request) -> Response:
+        text = request.POST.get("text")
+        if text is None:
+            raise Problem("invalid_request", "Send text.")
+        return Response({"unknown": _desk().unknown_words(text)})

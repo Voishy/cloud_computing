@@ -72,6 +72,9 @@ class Desk:
         loading.start()
         loading.join(0.2)
 
+    def unknown_words(self, text: str) -> list[str]:
+        return self._scorer.unknown_words(text)
+
     def rate(self, file: BinaryIO, text: str, deadline: float) -> Rating:
         """After `deadline`, a `time.time()` value, nobody waits for the answer any more."""
         _check(file)  # needs no place, so a bad file never holds up others
