@@ -80,3 +80,8 @@ def take_turn(phone: Phone) -> int | None:
 def give_turn_back(phone: Phone) -> None:
     same_day = Phone.objects.filter(pk=phone.pk, used_on=phone.used_on, used__gt=0)
     same_day.update(used=F("used") - 1)
+
+
+def hold(phone: Phone) -> bool:
+    """Keep the account from being deleted until the end of this transaction. Is it still there?"""
+    return Phone.objects.select_for_update().filter(pk=phone.pk).exists()

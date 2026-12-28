@@ -8,9 +8,12 @@ from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.core.cache import caches
 from django.core.wsgi import get_wsgi_application
+from django.db import connection
 from django.db.backends.base.base import BaseDatabaseWrapper
 from django.test import Client
 
+from voishy.articles import texts
+from voishy.articles.models import Article
 from voishy.devices import accounts
 from voishy.practice.limits import Limiter
 from voishy.practice.remote import RemoteScorer
@@ -92,3 +95,26 @@ def admin(db):
     browser = Client()
     browser.post("/admin/login/", {"username": "admin@example.com", "password": "x"})
     return browser
+
+
+@pytest.fixture
+def stored(db):
+    """Every row of every table, as text."""
+
+    def stored():
+        with connection.cursor() as cursor:
+            rows = []
+            for table in connection.introspection.table_names():
+                cursor.execute(f'SELECT t::text FROM "{table}" t')
+                rows += [row for (row,) in cursor.fetchall()]
+        return "\n".join(rows)
+
+    return stored
+
+
+@pytest.fixture
+def shore(db):
+    """A published article."""
+    article = Article.objects.create(title="The shore", level="A2", published=True)
+    texts.write(article, ["She sells shells.", "By the sea."])
+    return article

@@ -3,6 +3,7 @@
 from collections import defaultdict
 
 from django.db import transaction
+from django.db.models import Exists, OuterRef
 
 from voishy.articles.models import Article, Sentence
 
@@ -32,3 +33,10 @@ def find(article: int, number: int, text: str) -> Sentence | None:
     return Sentence.objects.filter(
         article=article, article__published=True, number=number, text=text
     ).first()
+
+
+def finished(read: set[int]) -> list[int]:
+    """The published articles of which every sentence is among these."""
+    unread = Sentence.objects.filter(article=OuterRef("pk")).exclude(pk__in=read)
+    done = Article.objects.filter(~Exists(unread), published=True, sentences__in=read)
+    return list(done.order_by("pk").distinct().values_list("pk", flat=True))

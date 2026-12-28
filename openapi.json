@@ -501,6 +501,73 @@
                 }
             }
         },
+        "/v1/report": {
+            "get": {
+                "operationId": "v1_report_retrieve",
+                "description": "Weeks start on Monday, in UTC. The scores are beta, and the app must say so.",
+                "summary": "How this phone is doing",
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "key": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Report"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`device_unknown`"
+                    },
+                    "403": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`device_blocked`"
+                    },
+                    "429": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`too_many_requests`"
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`internal_error`"
+                    }
+                }
+            }
+        },
         "/v1/scores": {
             "post": {
                 "operationId": "v1_scores_create",
@@ -804,6 +871,47 @@
                     "title"
                 ]
             },
+            "Report": {
+                "type": "object",
+                "properties": {
+                    "beta": {
+                        "type": "boolean",
+                        "description": "Always true for now."
+                    },
+                    "practices": {
+                        "type": "integer",
+                        "description": "All scored recordings."
+                    },
+                    "finished_articles": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "description": "The `id` of each article of which every sentence was scored."
+                    },
+                    "weeks": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Week"
+                        },
+                        "description": "The last 12 weeks, the oldest first."
+                    },
+                    "words": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/WeakWord"
+                        },
+                        "description": "At most 10, the lowest first. From articles only."
+                    }
+                },
+                "required": [
+                    "beta",
+                    "finished_articles",
+                    "practices",
+                    "weeks",
+                    "words"
+                ]
+            },
             "Scores": {
                 "type": "object",
                 "properties": {
@@ -857,6 +965,14 @@
                         "type": "string",
                         "minLength": 1,
                         "description": "The sentence that was read, at most 30 words."
+                    },
+                    "article": {
+                        "type": "integer",
+                        "description": "The `id` of the article that holds this sentence, if any."
+                    },
+                    "sentence": {
+                        "type": "integer",
+                        "description": "The `number` of the sentence. Send both or neither."
                     }
                 },
                 "required": [
@@ -893,6 +1009,51 @@
                 "required": [
                     "score",
                     "sound"
+                ]
+            },
+            "WeakWord": {
+                "type": "object",
+                "properties": {
+                    "word": {
+                        "type": "string"
+                    },
+                    "score": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "The average, below 6."
+                    },
+                    "times": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "score",
+                    "times",
+                    "word"
+                ]
+            },
+            "Week": {
+                "type": "object",
+                "properties": {
+                    "start": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "A Monday."
+                    },
+                    "practices": {
+                        "type": "integer"
+                    },
+                    "score": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true,
+                        "description": "The average, if there is one."
+                    }
+                },
+                "required": [
+                    "practices",
+                    "score",
+                    "start"
                 ]
             },
             "WordScore": {

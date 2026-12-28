@@ -1,0 +1,12 @@
+<p>The scores are <strong>beta</strong>: they miss most badly said words. The user sees the same report.</p>
+<p>{{ practices }} scored recordings, {{ finished_articles|length }} finished articles.</p>
+<table>
+  <tr><th>Week from</th><th>Recordings</th><th>Average score</th></tr>
+  {% for week in weeks %}<tr><td>{{ week.start|date:"j M Y" }}</td><td>{{ week.practices }}</td><td>{{ week.score|default_if_none:"-" }}</td></tr>
+  {% endfor %}
+</table>
+{% if words %}<table>
+  <tr><th>Needs practice</th><th>Average score</th><th>Times</th></tr>
+  {% for word in words %}<tr><td>{{ word.word }}</td><td>{{ word.score }}</td><td>{{ word.times }}</td></tr>
+  {% endfor %}
+</table>{% endif %}
