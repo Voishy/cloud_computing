@@ -65,6 +65,8 @@ location / {
 
 Keep `client_body_buffer_size`: without it nginx writes each recording to the disk for a moment, and the app promises that recordings are not stored.
 
+Only a web server on the same computer may name the visitor's address: `compose.yaml` trusts one address, `172.31.250.1`. If that network is already in use, change it in all three places there. If the web server runs in a container of its own, set `FORWARDED_ALLOW_IPS` to its address.
+
 `X-Forwarded-For` is needed: without it all visitors count as one and share one limit. If Cloudflare or another service stands in front of the web server, its address is counted instead of the visitor's. Set up the web server to restore the real address first.
 
 **The web server's own logs hold visitors' addresses.** The API logs none.
