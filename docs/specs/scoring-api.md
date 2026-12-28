@@ -2,6 +2,8 @@
 
 Backlog items: V-10, V-16, V-17, V-23, and V-02 and V-06 for this repo. Status: approved by Nabiel on 27 December 2026.
 
+**The server behind this contract is planned to change, see [server.md](server.md).**
+
 ## Why
 
 The scoring model exists, but the Android app cannot use it. The 2023 server only stored articles, had no login check and no longer answers (500 and 503 on 27 December 2026).
