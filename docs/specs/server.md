@@ -160,7 +160,7 @@ Python 3.12, Django 5.2 (the version with long support), Django REST Framework, 
 
 ## Order of building
 
-Each step is one pull request of at most 400 lines, without generated files.
+Steps 1 to 4 were pull requests of at most 400 lines. From step 5 on, one pull request is one part that works by itself, with at most about 1,000 new lines written by hand. Above 400 lines, a separate reviewer reads it first.
 
 1. Django, PostgreSQL and Docker Compose, with `/health`.
 2. The `scorer` service.

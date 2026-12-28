@@ -10,7 +10,7 @@
 
 **Spec:** [server.md](../../specs/server.md)
 
-**Status: waits for Nabiel's approval. Nothing here is built.**
+**Status: approved by Nabiel on 28 December 2026.**
 
 ## Global constraints
 
@@ -26,7 +26,7 @@
 
 The limit of 400 lines came from a vendor study and is marked as a rule of thumb in the methodology. Steps 1 to 4 took 12 pull requests, each with its own wait. Stacking them also caused a mistake: #9 was merged into another branch and had to be made again. The real faults were found by a trial in Docker and by one separate reviewer who read everything together.
 
-**Proposed new rule, needs Nabiel's yes:**
+**The new rule, approved on 28 December 2026:**
 
 > One pull request is one part that works by itself, with at most about 1,000 new lines written by hand, tests and guides included. Deleted lines, generated files (`openapi.json`, migrations) and plans do not count. Above 400 lines, a separate reviewer reads it before it is opened.
 
