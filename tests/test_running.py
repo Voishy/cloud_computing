@@ -11,8 +11,8 @@ from conftest import make_audio
 from fastapi.testclient import TestClient
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
+from voishy.scorer.base import FakeScorer
 from voishy_api.app import create_app
-from voishy_api.scoring import FakeScorer
 from voishy_api.settings import Settings
 
 

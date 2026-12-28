@@ -1,39 +1,12 @@
-"""Protect a small server: one scoring at a time, and a limit for each address."""
+"""A limit for each address."""
 
 import threading
 import time
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable
 from ipaddress import IPv6Address, ip_address
 from math import ceil
 
 MINUTE, DAY = 60, 86_400
-
-
-class Busy(Exception):
-    """Every place in the queue is taken."""
-
-
-class Turnstile:
-    def __init__(self, waiting: int):
-        self._places = threading.BoundedSemaphore(1 + waiting)
-        self._turn = threading.Lock()
-
-    @contextmanager
-    def place(self) -> Iterator[None]:
-        """A place in the queue, or `Busy` at once."""
-        if not self._places.acquire(blocking=False):
-            raise Busy
-        try:
-            yield
-        finally:
-            self._places.release()
-
-    @contextmanager
-    def turn(self) -> Iterator[None]:
-        """Wait until nobody else is being scored."""
-        with self._turn:
-            yield
 
 
 def _household(address: str) -> str:

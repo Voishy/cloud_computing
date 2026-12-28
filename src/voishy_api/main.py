@@ -3,8 +3,8 @@
 import logging
 import os
 
+from voishy.scorer.base import FakeScorer, Scorer
 from voishy_api.app import create_app
-from voishy_api.scoring import FakeScorer, Scorer
 from voishy_api.settings import Settings
 
 
@@ -12,7 +12,7 @@ def _scorer() -> Scorer:
     if os.environ.get("VOISHY_SCORER") == "fake":
         return FakeScorer()
     # Imported here: the fake server must run without PyTorch.
-    from voishy_api.phoneme import PhonemeScorer
+    from voishy.scorer.phoneme import PhonemeScorer
 
     return PhonemeScorer()
 

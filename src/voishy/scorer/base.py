@@ -1,18 +1,10 @@
 """What the server needs from a scoring model, and a fake one for tests and app work."""
 
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-
-@dataclass(frozen=True)
-class Word:
-    """`start` and `end` count UTF-16 units, as Kotlin, Java and JavaScript do."""
-
-    text: str
-    start: int
-    end: int
+from voishy.words import find_words
 
 
 @dataclass(frozen=True)
@@ -44,23 +36,6 @@ class Scorer(Protocol):
     def score(self, wav: Path, text: str) -> Rating:
         """Raises `Unclear` or `UnknownWords`. Never called twice at the same time."""
         ...
-
-
-def _units(text: str) -> int:
-    return len(text.encode("utf-16-le", "surrogatepass")) // 2
-
-
-def find_words(text: str) -> list[Word]:
-    """Each word and its place in `text`. An apostrophe stays in a word, a hyphen splits it."""
-    plain = text.replace("’", "'")
-    return [
-        Word(
-            found.group().lower(),
-            _units(text[: found.start()]),
-            _units(text[: found.end()]),
-        )
-        for found in re.finditer(r"[^\W_]+(?:'[^\W_]+)*", plain)
-    ]
 
 
 class FakeScorer:

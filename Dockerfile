@@ -13,7 +13,7 @@ COPY src/voishy_api/__init__.py src/voishy_api/
 RUN pip install -c constraints.txt .[model]
 
 USER voishy
-COPY src/voishy_api/download.py /tmp/
+COPY src/voishy/scorer/download.py /tmp/
 RUN python /tmp/download.py
 
 COPY src src

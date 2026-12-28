@@ -8,8 +8,9 @@ import soundfile as sf
 from conftest import make_audio
 from fastapi.testclient import TestClient
 
+from voishy.scorer.base import FakeScorer, Rating
+from voishy.words import find_words
 from voishy_api.app import create_app
-from voishy_api.scoring import FakeScorer, Rating, find_words
 
 
 def test_positions_point_at_the_word():

@@ -5,8 +5,9 @@ from voishy_scoring.methods.base import REFUSED
 from voishy_scoring.methods.base import Scores as ModelScores
 from voishy_scoring.phoneme.lexicon import Lexicon, split_words
 
-from voishy_api.phoneme import PhonemeScorer
-from voishy_api.scoring import Rating, Unclear, UnknownWords, find_words
+from voishy.scorer.base import Rating, Unclear, UnknownWords
+from voishy.scorer.phoneme import PhonemeScorer
+from voishy.words import find_words
 
 WAV = Path("recording.wav")
 

@@ -1,4 +1,4 @@
-"""Fetch the model files while the Docker image is built: python -m voishy_api.download"""
+"""Fetch the model files while the Docker image is built: python -m voishy.scorer.download"""
 
 from huggingface_hub import hf_hub_download
 from voishy_scoring.methods import phoneme

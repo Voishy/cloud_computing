@@ -7,7 +7,7 @@ from voishy_scoring.methods.base import Scores
 from voishy_scoring.methods.phoneme import Phoneme
 from voishy_scoring.phoneme.lexicon import Lexicon, UnknownWord
 
-from voishy_api.scoring import Rating, Unclear, UnknownWords
+from voishy.scorer.base import Rating, Unclear, UnknownWords
 
 
 class Method(Protocol):

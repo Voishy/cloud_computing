@@ -9,8 +9,8 @@ from django.core.wsgi import get_wsgi_application
 from django.db import close_old_connections
 from fastapi.testclient import TestClient
 
+from voishy.scorer.base import FakeScorer
 from voishy_api.app import create_app
-from voishy_api.scoring import FakeScorer
 
 
 def make_audio(seconds=1.0, rate=16000, channels=1, kind="WAV"):
