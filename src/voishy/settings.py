@@ -47,8 +47,9 @@ WSGI_APPLICATION = "voishy.wsgi.application"
 APPEND_SLASH = False
 USE_TZ = True
 
-INSTALLED_APPS = ["rest_framework", "drf_spectacular", "voishy.scorer"]
+INSTALLED_APPS = ["rest_framework", "drf_spectacular", "voishy.practice", "voishy.scorer"]
 MIDDLEWARE = [
+    "voishy.practice.log.LogScores",
     "voishy.problems.Guard",
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.common.CommonMiddleware",

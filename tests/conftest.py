@@ -4,25 +4,21 @@ import httpx2
 import numpy as np
 import pytest
 import soundfile as sf
+from django.apps import apps
 from django.core.signals import request_finished, request_started
 from django.core.wsgi import get_wsgi_application
 from django.db import close_old_connections
-from fastapi.testclient import TestClient
 
+from voishy.practice.limits import Limiter
+from voishy.practice.remote import RemoteScorer
 from voishy.scorer.base import FakeScorer
-from voishy_api.app import create_app
+from voishy.scorer.desk import Desk
 
 
 def make_audio(seconds=1.0, rate=16000, channels=1, kind="WAV"):
     file = io.BytesIO()
     sf.write(file, np.zeros((int(seconds * rate), channels)), rate, format=kind)
     return file.getvalue()
-
-
-@pytest.fixture
-def client():
-    with TestClient(create_app(FakeScorer()), raise_server_exceptions=False) as client:
-        yield client
 
 
 @pytest.fixture
@@ -45,3 +41,26 @@ def web():
         yield web
     for signal in (request_started, request_finished):
         signal.connect(close_old_connections)
+
+
+@pytest.fixture
+def serve(web, settings, monkeypatch):
+    """Runs both services with this scorer and these limits."""
+    settings.ROOT_URLCONF = "both_urls"
+    inside = httpx2.WSGITransport(app=get_wsgi_application(), raise_app_exceptions=False)
+    practice, scorer = apps.get_app_config("practice"), apps.get_app_config("scorer")
+
+    def serve(model=None, waiting=2, per_minute=10, per_day=300, total_per_day=500):
+        desk = Desk(model or FakeScorer(), waiting)
+        desk.start()
+        monkeypatch.setattr(scorer, "desk", desk, raising=False)
+        monkeypatch.setattr(practice, "limiter", Limiter(per_minute, per_day, total_per_day))
+        monkeypatch.setattr(practice, "scorer", RemoteScorer("http://scorer", inside))
+        return web
+
+    return serve
+
+
+@pytest.fixture
+def client(serve):
+    return serve()
