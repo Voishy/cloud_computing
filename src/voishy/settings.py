@@ -1,0 +1,92 @@
+"""One code base, two roles. `VOISHY_ROLE` is `web` (the default) or `scorer`."""
+
+import os
+
+
+def _need(name: str) -> str:
+    value = os.environ.get(name)
+    if not value:
+        raise RuntimeError(f"{name} is missing. See the README.")
+    return value
+
+
+def _number(name: str, default: int) -> int:
+    return int(os.environ.get(name) or default)
+
+
+ROLE = os.environ.get("VOISHY_ROLE") or "web"
+if ROLE not in ("web", "scorer"):
+    raise RuntimeError(f"VOISHY_ROLE is {ROLE!r}, and must be web or scorer.")
+
+VOISHY = {
+    # Part of the contract with the app.
+    "max_upload_bytes": 3_000_000,
+    "max_seconds": 15,
+    "max_words": 30,
+    "max_characters": 500,
+    # May differ per server.
+    "waiting": _number("VOISHY_WAITING", 2),
+    "per_minute": _number("VOISHY_PER_MINUTE", 10),
+    "per_day": _number("VOISHY_PER_DAY", 300),
+    "total_per_day": _number("VOISHY_TOTAL_PER_DAY", 500),
+}
+
+DEBUG = False
+SECRET_KEY = _need("VOISHY_SECRET_KEY")
+# 10.0.2.2 is this computer, seen from the Android emulator.
+_HOSTS = os.environ.get("VOISHY_HOSTS") or "localhost,127.0.0.1,10.0.2.2,scorer"
+ALLOWED_HOSTS = [host.strip() for host in _HOSTS.split(",")]
+ROOT_URLCONF = f"voishy.{ROLE}_urls"
+WSGI_APPLICATION = "voishy.wsgi.application"
+APPEND_SLASH = False
+USE_TZ = True
+
+INSTALLED_APPS = ["rest_framework", "drf_spectacular"]
+MIDDLEWARE = [
+    "voishy.problems.Guard",
+    "django.middleware.security.SecurityMiddleware",
+    "django.middleware.common.CommonMiddleware",
+]
+
+DATABASES = {}
+if ROLE == "web":
+    DATABASES["default"] = {
+        "ENGINE": "django.db.backends.postgresql",
+        "HOST": os.environ.get("VOISHY_DB_HOST") or "database",
+        "PORT": os.environ.get("VOISHY_DB_PORT") or "5432",
+        "NAME": os.environ.get("VOISHY_DB_NAME") or "voishy",
+        "USER": os.environ.get("VOISHY_DB_USER") or "voishy",
+        "PASSWORD": _need("VOISHY_DB_PASSWORD"),
+        "CONN_MAX_AGE": 60,
+        "CONN_HEALTH_CHECKS": True,
+        "OPTIONS": {"connect_timeout": 5},
+    }
+
+# Recordings stay in memory. This handler silently drops a file above the limit, so the limit
+# is a little higher than the one that `Guard` answers with an error.
+FILE_UPLOAD_HANDLERS = ["django.core.files.uploadhandler.MemoryFileUploadHandler"]
+FILE_UPLOAD_MAX_MEMORY_SIZE = DATA_UPLOAD_MAX_MEMORY_SIZE = 3_100_000
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [],
+    "DEFAULT_PERMISSION_CLASSES": [],
+    "UNAUTHENTICATED_USER": None,
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "EXCEPTION_HANDLER": "voishy.problems.answer",
+}
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"line": {"format": "%(asctime)s %(levelname)s %(message)s"}},
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "formatter": "line"},
+    },
+    "root": {"handlers": ["console"], "level": "INFO"},
+    "loggers": {
+        # It writes whole errors, and those may hold the user's text. `problems.py` logs instead.
+        "django.request": {"level": "CRITICAL"},
+        "httpx2": {"level": "WARNING"},
+    },
+}

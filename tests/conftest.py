@@ -1,8 +1,12 @@
 import io
 
+import httpx2
 import numpy as np
 import pytest
 import soundfile as sf
+from django.core.signals import request_finished, request_started
+from django.core.wsgi import get_wsgi_application
+from django.db import close_old_connections
 from fastapi.testclient import TestClient
 
 from voishy_api.app import create_app
@@ -28,3 +32,16 @@ def send(client):
         return client.post("/v1/scores", files=files, data={"text": text}, **options)
 
     return send
+
+
+@pytest.fixture
+def web():
+    """Calls Django inside this process, the way the app does."""
+    django = httpx2.WSGITransport(app=get_wsgi_application(), raise_app_exceptions=False)
+    # Django's own test client does this too: closing would end the transaction of the test.
+    for signal in (request_started, request_finished):
+        signal.disconnect(close_old_connections)
+    with httpx2.Client(transport=django, base_url="http://localhost") as web:
+        yield web
+    for signal in (request_started, request_finished):
+        signal.connect(close_old_connections)
