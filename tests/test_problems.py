@@ -1,5 +1,6 @@
 import pytest
 from django.urls import path
+from django.views.decorators.csrf import csrf_exempt
 from rest_framework.views import APIView
 
 from voishy.problems import Problem
@@ -16,6 +17,7 @@ class Raise(APIView):
         raise NEXT["error"]
 
 
+@csrf_exempt
 def broken(request):
     raise NEXT["error"]
 

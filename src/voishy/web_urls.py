@@ -1,6 +1,8 @@
 """What the app and the dashboard can reach."""
 
+from django.contrib import admin
 from django.urls import path
+from django.views.generic import RedirectView
 from drf_spectacular.views import (
     SpectacularJSONAPIView,
     SpectacularRedocView,
@@ -15,6 +17,8 @@ from voishy.practice.views import Health, Scores
 handler400, handler404 = problems.bad_request, problems.not_found
 handler500 = problems.server_error
 urlpatterns = [
+    path("admin", RedirectView.as_view(url="/admin/")),
+    path("admin/", admin.site.urls),
     path("live", Live.as_view()),
     path("health", Health.as_view()),
     path("v1/devices", Devices.as_view()),

@@ -7,7 +7,9 @@ class Phone(models.Model):
     number_hash = models.CharField(max_length=64, unique=True)
     key_hash = models.CharField(max_length=64, unique=True, null=True)
     nickname = models.CharField(max_length=30, blank=True)
-    blocked = models.BooleanField(default=False)
+    blocked = models.BooleanField(
+        default=False, help_text="Deleting a phone here also ends its block."
+    )
     daily_limit = models.PositiveIntegerField(
         "scores a day", null=True, blank=True, help_text="Empty means the usual limit."
     )
@@ -17,7 +19,7 @@ class Phone(models.Model):
     last_seen = models.DateField(null=True, db_index=True)
 
     def __str__(self) -> str:
-        return self.nickname or f"Phone {self.pk}"
+        return f"Phone {self.pk}"  # the admin's log keeps this after the account is gone
 
     @property
     def is_authenticated(self) -> bool:
