@@ -59,6 +59,12 @@ def forget(phone: Phone) -> None:
             Phone.objects.create(number_hash=row.number_hash, blocked=True)
 
 
+def forget_unused() -> None:
+    """Delete the accounts that nobody used for 12 months."""
+    for phone in Phone.objects.filter(last_seen__lt=_today() - timedelta(days=365)):
+        forget(phone)
+
+
 def take_turn(phone: Phone) -> int | None:
     """Count one score. If it is not allowed: the seconds to wait, and it is not counted."""
     with transaction.atomic():
