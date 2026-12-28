@@ -2,8 +2,8 @@ import threading
 
 import pytest
 
+from voishy.practice.limits import Limiter
 from voishy.scorer.desk import Busy, Turnstile
-from voishy_api.limits import Limiter
 
 DAY = 86_400
 
@@ -106,3 +106,26 @@ def test_a_failed_request_frees_its_place():
     for _ in range(3):
         with pytest.raises(ZeroDivisionError), turnstile.place(), turnstile.turn():
             _ = 1 / 0
+
+
+def test_a_turn_given_back_can_be_used_again(clock):
+    limiter = Limiter(1, 100, 500, clock)
+    assert limiter.take("a") is None and limiter.take("a") == 60
+    limiter.give_back("a")
+    assert limiter.take("a") is None
+
+
+def test_giving_back_never_helps_somebody_else(clock):
+    limiter = Limiter(1, 100, 500, clock)
+    limiter.take("a")
+    limiter.give_back("b")
+    assert limiter.take("a") == 60
+
+
+def test_a_turn_from_yesterday_changes_nothing(clock):
+    limiter = Limiter(1, 100, 500, clock)
+    limiter.take("a")
+    clock.time += DAY
+    limiter.take("b")
+    limiter.give_back("a")
+    assert limiter.take("b") == 60

@@ -51,3 +51,10 @@ class Limiter:
                 return max(1, ceil(recent[0] + MINUTE - now))
             self._accepted[_household(address)] = [*mine, now]
             return None
+
+    def give_back(self, address: str) -> None:
+        """The last request of this address was not its fault, so it does not count."""
+        with self._lock:
+            mine = self._accepted.get(_household(address), [])
+            if mine:
+                mine.pop()
