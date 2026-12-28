@@ -57,6 +57,7 @@ Errors use `application/problem+json` with `title`, `status`, `detail` and a fix
 
 | Status | `code` | The app should |
 |---|---|---|
+| 411 | `invalid_request` | Send the size of the upload (`Content-Length`) |
 | 413 | `upload_too_large` | Record again, shorter |
 | 415 | `not_wav` | Send WAV |
 | 422 | `recording_too_long`, `text_too_long`, `text_empty` | Split the sentence |
@@ -73,7 +74,7 @@ Errors use `application/problem+json` with `title`, `status`, `detail` and a fix
 |---|---|---|
 | Upload | 3 MB | 15 seconds of 44.1 kHz stereo WAV is 2.6 MB |
 | Scoring at the same time | 1, and 2 waiting | Memory, and 2 CPU cores |
-| Per address | 10 a minute, 100 a day | A key inside an APK can be read, so the server must limit |
+| Per address | 10 a minute, 300 a day | A key inside an APK can be read, so the server must limit |
 | All together | 500 a day | Protects the host's VPS |
 
 The values are settings. Counts are kept in memory and start again after a restart. People on one mobile network can share an address, so they can share a limit.

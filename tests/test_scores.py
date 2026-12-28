@@ -169,3 +169,9 @@ def test_logs_name_every_kind_of_answer_but_no_text_and_no_address(client, caplo
     for expected in ("200 ok", "422 unknown_words", "422 invalid_request", "413 upload_too_large"):
         assert any(f"scores {expected}" in line for line in lines), expected
     assert "secret" not in str(lines) and "203.0.113" not in str(lines)
+
+
+@pytest.mark.parametrize("wanted", ["application/xml", "text/html", "nonsense"])
+def test_the_answer_is_json_whatever_the_client_wants(client, wanted):
+    assert ask(client, headers={"accept": wanted}).status_code == 200
+    assert client.get("/health", headers={"accept": wanted}).status_code == 200
