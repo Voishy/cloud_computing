@@ -1,0 +1,11 @@
+# A fake scorer without the model, for work on the app. Small and quick to build:
+# docker compose -f compose.yaml -f compose.fake.yaml up -d --build
+services:
+  scorer:
+    build: {target: web}
+    image: voishy-web
+    environment: {VOISHY_ROLE: scorer, VOISHY_SCORER: fake}
+    mem_limit: 256m
+    memswap_limit: 256m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/internal/status')"]

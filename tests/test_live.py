@@ -16,3 +16,8 @@ def test_not_live_without_the_database(web, monkeypatch):
     answer = web.get("/live")
     assert (answer.status_code, answer.json()["code"]) == (503, "server_busy")
     assert "10.0.0.1" not in answer.text
+
+
+def test_the_logs_are_in_utc(settings):
+    """Django's own choice is Chicago, and it also sets the clock of the logs."""
+    assert settings.TIME_ZONE == "UTC"

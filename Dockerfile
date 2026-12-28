@@ -1,15 +1,18 @@
-FROM python:3.12-slim
+FROM python:3.12-slim AS base
 
 RUN useradd --create-home --uid 1000 voishy
 WORKDIR /app
-ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=2
+ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PYTHONUNBUFFERED=1
+
+
+FROM base AS scorer
 
 # The large, rarely changed parts come first, so that an update stays small.
 COPY constraints.txt .
 # The CPU build. Its other packages come from PyPI in the next step.
 RUN pip install --no-deps -c constraints.txt torch torchaudio --index-url https://download.pytorch.org/whl/cpu
 COPY pyproject.toml README.md ./
-COPY src/voishy_api/__init__.py src/voishy_api/
+COPY src/voishy/__init__.py src/voishy/
 RUN pip install -c constraints.txt .[model]
 
 USER voishy
@@ -18,12 +21,29 @@ RUN python /tmp/download.py
 
 COPY src src
 # From here on nothing is downloaded.
-ENV PYTHONPATH=/app/src PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1
-# Who may name the visitor's address: nobody else, until the host sets its proxy (see compose.yaml).
-ENV FORWARDED_ALLOW_IPS=127.0.0.1
+ENV PYTHONPATH=/app/src PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1 OMP_NUM_THREADS=2 VOISHY_ROLE=scorer
 EXPOSE 8000
+# Healthy means that the model is loaded, not only that something answers.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --start-interval=2s \
-    CMD ["python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health')"]
-# At most 40 connections: half-finished uploads would otherwise fill the memory.
-CMD ["uvicorn", "voishy_api.main:app", "--host", "0.0.0.0", "--port", "8000", \
-     "--no-access-log", "--limit-concurrency", "40"]
+    CMD ["python", "-c", "import json, sys, urllib.request as r; sys.exit(not json.load(r.urlopen('http://127.0.0.1:8000/internal/status'))['ready'])"]
+# One process: a second one would load the model again.
+CMD ["gunicorn", "voishy.wsgi", "--bind", "0.0.0.0:8000", "--workers", "1", "--threads", "8", \
+     "--worker-tmp-dir", "/dev/shm", "--no-control-socket"]
+
+
+FROM base AS web
+
+COPY constraints.txt pyproject.toml README.md ./
+COPY src/voishy/__init__.py src/voishy/
+RUN pip install -c constraints.txt .
+
+USER voishy
+COPY manage.py ./
+COPY src src
+ENV PYTHONPATH=/app/src PYTHONDONTWRITEBYTECODE=1 VOISHY_ROLE=web
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=6s --start-period=30s --start-interval=2s \
+    CMD ["python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/live')"]
+# One process: the limits are counted in its memory.
+CMD ["gunicorn", "voishy.wsgi", "--bind", "0.0.0.0:8000", "--workers", "1", "--threads", "16", \
+     "--worker-tmp-dir", "/dev/shm", "--no-control-socket"]

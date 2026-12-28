@@ -4,14 +4,15 @@ How the app uses the scoring API. The exact contract is [openapi.json](../openap
 
 ## 1. Work without the real server
 
+Docker is needed, and an `.env` file with two secrets, see the [README](../README.md).
+
 ```bash
-pip install -e .
-VOISHY_SCORER=fake uvicorn voishy_api.main:app --host 0.0.0.0
+docker compose -f compose.yaml -f compose.fake.yaml up -d --build
 ```
 
 - The emulator reaches your computer at `http://10.0.2.2:8000`. Android blocks plain HTTP by default, so allow that address in a network security config **for debug builds only**.
 - The fake server checks uploads like the real one. Every third word needs practice. The word "blorpt" gives `unknown_words`, and "unclear" gives `recording_unclear`.
-- The fake server has the same limits as the real one. For a lot of testing, add `VOISHY_PER_MINUTE=1000 VOISHY_PER_DAY=100000 VOISHY_TOTAL_PER_DAY=100000`.
+- The fake server has the same limits as the real one. For a lot of testing, add `VOISHY_PER_MINUTE=1000`, `VOISHY_PER_DAY=100000` and `VOISHY_TOTAL_PER_DAY=100000` to `.env`.
 - Without Python: `npx @stoplight/prism-cli mock openapi.json`. It returns examples and does not check the recording.
 
 ## 2. Record
@@ -85,6 +86,8 @@ val answer = api.score(audio, sentence.toRequestBody("text/plain".toMediaType())
 ```
 
 **Set the OkHttp read timeout to 60 seconds.** The default of 10 is too short when two others are waiting.
+
+The request must say its size (`Content-Length`). OkHttp does this for a recording that is sent as above.
 
 ## 5. When it goes wrong
 

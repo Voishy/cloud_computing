@@ -5,7 +5,7 @@ from django.test import RequestFactory
 
 from voishy.practice.visitor import visitor
 
-COMPOSE = (Path(__file__).parents[1] / "compose.next.yaml").read_text()
+COMPOSE = (Path(__file__).parents[1] / "compose.yaml").read_text()
 PROXY = "172.31.250.1"
 
 

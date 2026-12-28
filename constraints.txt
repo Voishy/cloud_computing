@@ -14,7 +14,6 @@ defusedxml==0.7.1
 Django==5.2.20
 djangorestframework==3.18.3
 drf-spectacular==0.30.0
-fastapi==0.169.0
 filelock==4.7.0
 fsspec==2026.9.0
 gunicorn==27.0.1
@@ -54,7 +53,6 @@ pydantic==2.14.4
 pydantic_core==2.50.5
 Pygments==2.21.1
 pyparsing==3.3.4
-python-multipart==0.0.37
 PyYAML==6.0.5
 referencing==0.37.0
 regex==2026.12.28
@@ -68,7 +66,6 @@ shellingham==1.5.4
 sortedcontainers==2.4.0
 soundfile==0.14.0
 sqlparse==0.6.1
-starlette==1.11.2
 sympy==1.14.0
 tokenizers==0.23.3
 tomli==2.5.0
@@ -84,5 +81,4 @@ typing-inspection==0.4.5
 typing_extensions==4.16.0
 uritemplate==4.2.0
 urllib3==2.8.1
-uvicorn==0.58.0
 zipp==4.1.2
