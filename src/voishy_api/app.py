@@ -17,10 +17,12 @@ import soundfile as sf
 from anyio import from_thread, move_on_after
 from fastapi import FastAPI, Form, Request, Response, UploadFile
 
+from voishy.scorer.base import Rating, Scorer, Unclear, UnknownWords
+from voishy.scorer.desk import Busy, Turnstile
+from voishy.words import Word, find_words
 from voishy_api.errors import TEXT_EMPTY, Problem, ProblemBody, add_handlers, describe
-from voishy_api.limits import Busy, Limiter, Turnstile
+from voishy_api.limits import Limiter
 from voishy_api.schemas import Health, Scores, SoundScore, WordScore
-from voishy_api.scoring import Rating, Scorer, Unclear, UnknownWords, Word, find_words
 from voishy_api.settings import Settings
 
 NEEDS_PRACTICE_BELOW = 6

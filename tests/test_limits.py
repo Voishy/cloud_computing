@@ -2,7 +2,8 @@ import threading
 
 import pytest
 
-from voishy_api.limits import Busy, Limiter, Turnstile
+from voishy.scorer.desk import Busy, Turnstile
+from voishy_api.limits import Limiter
 
 DAY = 86_400
 
