@@ -24,6 +24,9 @@ def test_the_contract_with_the_app_is_still_whole():
     assert not {path for path in SAVED["paths"] if "internal" in path or "live" in path}
     post = SAVED["paths"]["/v1/scores"]["post"]
     codes = {
+        "401": ["device_unknown"],
+        "403": ["device_blocked"],
+        "411": ["invalid_request"],
         "413": ["upload_too_large"],
         "415": ["not_wav"],
         "422": [

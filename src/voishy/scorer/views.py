@@ -17,6 +17,8 @@ def _desk() -> Desk:
 
 
 class Rate(APIView):
+    authentication_classes = ()
+
     def post(self, request: Request) -> Response:
         audio, text = request.FILES.get("audio"), request.POST.get("text")
         try:
@@ -37,5 +39,7 @@ class Rate(APIView):
 
 
 class Status(APIView):
+    authentication_classes = ()
+
     def get(self, request: Request) -> Response:
         return Response({"ready": _desk().ready, "model": _desk().model})

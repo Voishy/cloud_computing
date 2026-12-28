@@ -3,7 +3,7 @@
     "info": {
         "title": "Voishy API",
         "version": "1.0.0",
-        "description": "Scores how one English sentence was said. Nothing is stored."
+        "description": "The server of the Voishy app. No recording is stored."
     },
     "paths": {
         "/health": {
@@ -37,6 +37,314 @@
                 }
             }
         },
+        "/v1/device": {
+            "get": {
+                "operationId": "v1_device_retrieve",
+                "summary": "The account of this phone",
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "key": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Account"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`invalid_request`"
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`device_unknown`"
+                    },
+                    "403": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`device_blocked`"
+                    },
+                    "429": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`too_many_requests`"
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`internal_error`"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "v1_device_partial_update",
+                "summary": "Change the nickname",
+                "tags": [
+                    "v1"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedAccountRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedAccountRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedAccountRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "key": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Account"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`invalid_request`"
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`device_unknown`"
+                    },
+                    "403": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`device_blocked`"
+                    },
+                    "429": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`too_many_requests`"
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`internal_error`"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1_device_destroy",
+                "summary": "Delete the account and all its data",
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "key": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    },
+                    "422": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`invalid_request`"
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`device_unknown`"
+                    },
+                    "403": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`device_blocked`"
+                    },
+                    "429": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`too_many_requests`"
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`internal_error`"
+                    }
+                }
+            }
+        },
+        "/v1/devices": {
+            "post": {
+                "operationId": "v1_devices_create",
+                "description": "Every call gives a new key, and the old one stops working.",
+                "summary": "Make the account of this phone, or find it again",
+                "tags": [
+                    "v1"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SignUpRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SignUpRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SignUpRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NewKey"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "422": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`invalid_request`"
+                    },
+                    "429": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`too_many_requests`"
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`internal_error`"
+                    }
+                }
+            }
+        },
         "/v1/scores": {
             "post": {
                 "operationId": "v1_scores_create",
@@ -54,6 +362,11 @@
                     },
                     "required": true
                 },
+                "security": [
+                    {
+                        "key": []
+                    }
+                ],
                 "responses": {
                     "200": {
                         "content": {
@@ -95,6 +408,26 @@
                         },
                         "description": "`recording_too_long`, `text_too_long`, `text_empty`, `unknown_words`, `recording_unclear`, `invalid_request`"
                     },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`device_unknown`"
+                    },
+                    "403": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`device_blocked`"
+                    },
                     "429": {
                         "content": {
                             "application/problem+json": {
@@ -124,6 +457,16 @@
                             }
                         },
                         "description": "`internal_error`"
+                    },
+                    "411": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`invalid_request`: send the Content-Length."
                     }
                 }
             }
@@ -131,6 +474,18 @@
     },
     "components": {
         "schemas": {
+            "Account": {
+                "type": "object",
+                "properties": {
+                    "nickname": {
+                        "type": "string",
+                        "maxLength": 30
+                    }
+                },
+                "required": [
+                    "nickname"
+                ]
+            },
             "CodeEnum": {
                 "enum": [
                     "upload_too_large",
@@ -141,12 +496,15 @@
                     "unknown_words",
                     "recording_unclear",
                     "invalid_request",
+                    "device_unknown",
+                    "device_blocked",
+                    "not_found",
                     "too_many_requests",
                     "server_busy",
                     "internal_error"
                 ],
                 "type": "string",
-                "description": "* `upload_too_large` - upload_too_large\n* `not_wav` - not_wav\n* `recording_too_long` - recording_too_long\n* `text_too_long` - text_too_long\n* `text_empty` - text_empty\n* `unknown_words` - unknown_words\n* `recording_unclear` - recording_unclear\n* `invalid_request` - invalid_request\n* `too_many_requests` - too_many_requests\n* `server_busy` - server_busy\n* `internal_error` - internal_error"
+                "description": "* `upload_too_large` - upload_too_large\n* `not_wav` - not_wav\n* `recording_too_long` - recording_too_long\n* `text_too_long` - text_too_long\n* `text_empty` - text_empty\n* `unknown_words` - unknown_words\n* `recording_unclear` - recording_unclear\n* `invalid_request` - invalid_request\n* `device_unknown` - device_unknown\n* `device_blocked` - device_blocked\n* `not_found` - not_found\n* `too_many_requests` - too_many_requests\n* `server_busy` - server_busy\n* `internal_error` - internal_error"
             },
             "Health": {
                 "type": "object",
@@ -163,6 +521,37 @@
                     "model",
                     "status"
                 ]
+            },
+            "NewKey": {
+                "type": "object",
+                "properties": {
+                    "nickname": {
+                        "type": "string",
+                        "maxLength": 30
+                    },
+                    "key": {
+                        "type": "string",
+                        "description": "Send it as `Authorization: Bearer <key>`."
+                    },
+                    "blocked": {
+                        "type": "boolean",
+                        "description": "A blocked phone can only delete its data."
+                    }
+                },
+                "required": [
+                    "blocked",
+                    "key",
+                    "nickname"
+                ]
+            },
+            "PatchedAccountRequest": {
+                "type": "object",
+                "properties": {
+                    "nickname": {
+                        "type": "string",
+                        "maxLength": 30
+                    }
+                }
             },
             "ProblemBody": {
                 "type": "object",
@@ -237,6 +626,20 @@
                     "text"
                 ]
             },
+            "SignUpRequest": {
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "`ANDROID_ID`, or a random UUID. Handle it like a password.",
+                        "pattern": "^[0-9A-Za-z-]{8,64}$"
+                    }
+                },
+                "required": [
+                    "number"
+                ]
+            },
             "SoundScore": {
                 "type": "object",
                 "properties": {
@@ -291,6 +694,12 @@
                     "start",
                     "text"
                 ]
+            }
+        },
+        "securitySchemes": {
+            "key": {
+                "type": "http",
+                "scheme": "bearer"
             }
         }
     }

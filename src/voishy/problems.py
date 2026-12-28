@@ -23,6 +23,9 @@ Code = Literal[
     "unknown_words",
     "recording_unclear",
     "invalid_request",
+    "device_unknown",
+    "device_blocked",
+    "not_found",
     "too_many_requests",
     "server_busy",
     "internal_error",
@@ -36,6 +39,9 @@ USUAL: dict[Code, tuple[int, str]] = {
     "unknown_words": (422, "Some words are not known"),
     "recording_unclear": (422, "The recording is unclear"),
     "invalid_request": (422, "The request is not valid"),
+    "device_unknown": (401, "This phone is not known"),
+    "device_blocked": (403, "This phone is blocked"),
+    "not_found": (404, "Not found"),
     "too_many_requests": (429, "Too many requests"),
     "server_busy": (503, "The server is busy"),
     "internal_error": (500, "Something went wrong"),
@@ -63,6 +69,8 @@ class Problem(Exception):
         if words is not None:
             self.body["words"] = words
         self.headers = {} if retry_after is None else {"Retry-After": str(retry_after)}
+        if code == "device_unknown":  # some HTTP clients choke on a 401 without it
+            self.headers["WWW-Authenticate"] = "Bearer"
 
 
 def _as_problem(error: BaseException | None) -> Problem:
@@ -90,7 +98,7 @@ def answer(error: Exception, context: dict) -> Response:
     return Response(problem.body, status, headers=problem.headers, content_type=MEDIA_TYPE)
 
 
-def _plain(problem: Problem) -> JsonResponse:
+def plain(problem: Problem) -> JsonResponse:
     body = problem.body
     return JsonResponse(
         body, status=body["status"], headers=problem.headers, content_type=MEDIA_TYPE
@@ -99,15 +107,15 @@ def _plain(problem: Problem) -> JsonResponse:
 
 # For errors anywhere else. The URL files name these three.
 def not_found(request: HttpRequest, exception: Exception) -> JsonResponse:
-    return _plain(_as_problem(Http404()))
+    return plain(_as_problem(Http404()))
 
 
 def bad_request(request: HttpRequest, exception: Exception) -> JsonResponse:
-    return _plain(Problem("invalid_request", "The request could not be read.", status=400))
+    return plain(Problem("invalid_request", "The request could not be read.", status=400))
 
 
 def server_error(request: HttpRequest) -> JsonResponse:
-    return _plain(_as_problem(sys.exc_info()[1]))
+    return plain(_as_problem(sys.exc_info()[1]))
 
 
 class Guard:
@@ -119,9 +127,9 @@ class Guard:
     def __call__(self, request: HttpRequest) -> HttpResponse:
         size = request.META.get("CONTENT_LENGTH") or ""
         if "HTTP_TRANSFER_ENCODING" in request.META:  # sent in pieces, and Django reads none
-            return _plain(Problem("invalid_request", "Send the Content-Length.", status=411))
+            return plain(Problem("invalid_request", "Send the Content-Length.", status=411))
         # The scorer service gets the same recording again, in a slightly larger form.
         internal = request.path.startswith("/internal/")
         if size.isdecimal() and int(size) > settings.VOISHY["max_upload_bytes"] and not internal:
-            return _plain(Problem("upload_too_large", "Send a shorter recording."))
+            return plain(Problem("upload_too_large", "Send a shorter recording."))
         return self.get_response(request)

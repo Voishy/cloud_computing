@@ -13,8 +13,15 @@ def visitor(request: HttpRequest) -> str:
     for before in reversed([part.strip() for part in named.split(",") if part.strip()]):
         if not _trusted(address):
             break
-        address = before
+        address = _without_port(before)
     return address
+
+
+def _without_port(address: str) -> str:
+    """Some proxies write 203.0.113.9:4711 or [2001:db8::1]:4711."""
+    if address.startswith("["):
+        return address[1:].partition("]")[0]
+    return address.partition(":")[0] if address.count(":") == 1 else address
 
 
 def _trusted(address: str) -> bool:

@@ -1,0 +1,77 @@
+"""What the other parts may do with a phone."""
+
+import secrets
+from datetime import UTC, date, datetime, time, timedelta
+from hashlib import sha256
+from math import ceil
+
+from django.conf import settings
+from django.db import transaction
+from django.db.models import F
+from django.utils import timezone
+
+from voishy.devices.models import Phone
+from voishy.problems import Problem
+
+
+def _fingerprint(secret: str) -> str:
+    # Numbers and keys are long and random, so a slow password hash would add nothing.
+    return sha256(secret.encode()).hexdigest()
+
+
+def _today() -> date:
+    return timezone.now().date()
+
+
+def known(number: str) -> bool:
+    return Phone.objects.filter(number_hash=_fingerprint(number)).exists()
+
+
+def register(number: str) -> tuple[Phone, str]:
+    """The account of this number, made if needed, and its new key. The old key stops working."""
+    key, today = secrets.token_urlsafe(32), _today()
+    phone, _ = Phone.objects.get_or_create(number_hash=_fingerprint(number))
+    phone.key_hash, phone.last_seen = _fingerprint(key), today
+    phone.first_seen = phone.first_seen or today
+    phone.save(update_fields=["key_hash", "last_seen", "first_seen"])
+    return phone, key
+
+
+def find(key: str) -> Phone | None:
+    """The phone with this key, which counts as a use of the app."""
+    phone = Phone.objects.filter(key_hash=_fingerprint(key)).first()
+    if phone and phone.last_seen != _today():
+        phone.last_seen = _today()
+        Phone.objects.filter(pk=phone.pk).update(last_seen=phone.last_seen)
+    return phone
+
+
+def forget(phone: Phone) -> None:
+    """Delete the account with everything that belongs to it. Only a block stays."""
+    with transaction.atomic():
+        phone.delete()
+        if phone.blocked:
+            Phone.objects.create(number_hash=phone.number_hash, blocked=True)
+
+
+def take_turn(phone: Phone) -> int | None:
+    """Count one score. If it is not allowed: the seconds to wait, and it is not counted."""
+    with transaction.atomic():
+        row = Phone.objects.select_for_update().filter(pk=phone.pk).first()
+        if row is None:  # deleted a moment ago
+            raise Problem("device_unknown", "Make the account again.")
+        now = timezone.now()
+        used = row.used if row.used_on == now.date() else 0
+        usual = settings.VOISHY["per_phone"]
+        if used >= (usual if row.daily_limit is None else row.daily_limit):
+            tomorrow = datetime.combine(now.date() + timedelta(days=1), time(), UTC)
+            return ceil((tomorrow - now).total_seconds())
+        row.used_on, row.used = now.date(), used + 1
+        row.save(update_fields=["used_on", "used"])
+        phone.used_on = row.used_on
+        return None
+
+
+def give_turn_back(phone: Phone) -> None:
+    same_day = Phone.objects.filter(pk=phone.pk, used_on=phone.used_on, used__gt=0)
+    same_day.update(used=F("used") - 1)

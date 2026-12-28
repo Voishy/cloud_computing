@@ -9,6 +9,8 @@ NEXT = {}
 
 
 class Raise(APIView):
+    authentication_classes = ()
+
     def post(self, request):
         len(request.data)  # reads the form
         raise NEXT["error"]
@@ -74,6 +76,7 @@ def test_an_upload_without_a_size_is_refused(web):
     assert code(web.post("/raise", content=iter([b"0"]))) == (411, "invalid_request")
 
 
-def test_an_unknown_host_is_refused(web):
+def test_an_unknown_host_is_refused(web, caplog):
     answer = web.post("/raise", headers={"host": "evil.example"})
     assert code(answer) == (400, "invalid_request")
+    assert "evil" not in caplog.text

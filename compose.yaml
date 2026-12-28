@@ -14,6 +14,8 @@ services:
       interval: 10s
       start_period: 30s
       start_interval: 1s
+    logging:
+      options: {max-size: "10m", max-file: "3"}
 
   scorer:
     build: {context: ., target: scorer}
@@ -49,6 +51,7 @@ services:
       VOISHY_HOSTS: ${VOISHY_HOSTS:-}
       # Only this network's own door, where the web server on this computer comes in.
       VOISHY_TRUSTED_PROXIES: 172.31.250.1
+      VOISHY_PER_PHONE: ${VOISHY_PER_PHONE:-100}
       VOISHY_PER_MINUTE: ${VOISHY_PER_MINUTE:-10}
       VOISHY_PER_DAY: ${VOISHY_PER_DAY:-300}
       VOISHY_TOTAL_PER_DAY: ${VOISHY_TOTAL_PER_DAY:-500}

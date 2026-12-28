@@ -31,6 +31,7 @@ VOISHY = {
     "max_characters": 500,
     # May differ per server.
     "waiting": _number("VOISHY_WAITING", 2),
+    "per_phone": _number("VOISHY_PER_PHONE", 100),
     "per_minute": _number("VOISHY_PER_MINUTE", 10),
     "per_day": _number("VOISHY_PER_DAY", 300),
     "total_per_day": _number("VOISHY_TOTAL_PER_DAY", 500),
@@ -50,12 +51,26 @@ TIME_ZONE = "UTC"
 USE_TZ = True
 
 INSTALLED_APPS = ["rest_framework", "drf_spectacular", "voishy.practice", "voishy.scorer"]
+if ROLE == "web":  # the scorer has no database
+    INSTALLED_APPS += ["voishy.devices"]
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 MIDDLEWARE = [
     "voishy.practice.log.LogScores",
     "voishy.problems.Guard",
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "voishy.throttle.Throttle",
 ]
+
+# Both count in the memory of the one process, see the Dockerfile.
+CACHES = {
+    name: {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": name,
+        "OPTIONS": {"MAX_ENTRIES": 10_000},
+    }
+    for name in ("default", "addresses")
+}
 
 DATABASES = {}
 if ROLE == "web":
@@ -79,14 +94,17 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = DATA_UPLOAD_MAX_MEMORY_SIZE = 3_100_000
 TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "APP_DIRS": True}]
 SPECTACULAR_SETTINGS = {
     "TITLE": "Voishy API",
-    "DESCRIPTION": "Scores how one English sentence was said. Nothing is stored.",
+    "DESCRIPTION": "The server of the Voishy app. No recording is stored.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "SERVE_AUTHENTICATION": [],
     "COMPONENT_SPLIT_REQUEST": True,
 }
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": [],
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        ["voishy.devices.key.KeyAuthentication"] if ROLE == "web" else []
+    ),
     "DEFAULT_PERMISSION_CLASSES": [],
     "UNAUTHENTICATED_USER": None,
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
@@ -106,6 +124,8 @@ LOGGING = {
     "loggers": {
         # It writes whole errors, and those may hold the user's text. `problems.py` logs instead.
         "django.request": {"level": "CRITICAL"},
+        # Strangers try wrong names all day, and each try would fill a screen.
+        "django.security.DisallowedHost": {"level": "CRITICAL"},
         "httpx2": {"level": "WARNING"},
     },
 }
