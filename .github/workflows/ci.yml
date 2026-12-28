@@ -12,6 +12,15 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    services:
+      database:
+        image: postgres:17-alpine
+        ports: ["5433:5432"]
+        env:
+          POSTGRES_USER: voishy
+          POSTGRES_DB: voishy
+          POSTGRES_PASSWORD: only-for-tests
+        options: --health-cmd "pg_isready -U voishy" --health-interval 2s --health-retries 15
     steps:
       - uses: actions/checkout@v4
         with:

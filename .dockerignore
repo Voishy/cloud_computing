@@ -4,3 +4,4 @@
 !README.md
 !constraints.txt
 **/__pycache__
+!manage.py
