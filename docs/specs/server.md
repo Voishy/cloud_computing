@@ -1,6 +1,6 @@
 # Spec: the Voishy server in Django
 
-Backlog items: V-10, V-19, V-20, V-21, V-23. **Status: waiting for approval by Nabiel. Nothing here is built.** It replaces the draft for articles, movies and accounts. The contract of `POST /v1/scores` stays in [scoring-api.md](scoring-api.md).
+Backlog items: V-10, V-19, V-20, V-21, V-23. **Status: approved by Nabiel on 28 December 2026. Nothing here is built.** Plan for the first steps: [the rewrite](../superpowers/plans/2026-12-28-django-rewrite.md). It replaces the draft for articles, movies and accounts. The contract of `POST /v1/scores` stays in [scoring-api.md](scoring-api.md).
 
 ## Why
 
@@ -28,7 +28,7 @@ The app needs articles, movies and a report of the user's progress. Nabiel needs
 |---|---|---|
 | A. Keep FastAPI and add an admin package | Least work | A second way of working next to the database code, less known in industry |
 | B. Django in front, the FastAPI scorer stays | No rewrite of tested code | Two frameworks to look after |
-| **C. All Django, two services (chosen)** | One framework, and the heavy scorer stays apart | Three pull requests without a new feature |
+| **C. All Django, two services (chosen)** | One framework, and the heavy scorer stays apart | Four pull requests without a new feature |
 | D. One Django service for each subject | Each part can be released alone | Many programs and databases for one developer. See the [decision](../decisions/2026-12-28-two-django-services.md) |
 
 ## Shape
@@ -123,7 +123,9 @@ The sign-in locks for 15 minutes after 5 wrong passwords for the same email and 
 - A mistake in the request costs nothing from the daily limit, as today.
 - If `scorer` is off, the app gets `server_busy`. Articles, movies, reports and the dashboard keep working, but no article can be published.
 
-**One change in behaviour.** Today the server notices that a visitor has left the queue and skips the work. In Django `web` gives up after a fixed time instead, and `scorer` skips work whose time is over. Somebody who leaves early can therefore still be scored once.
+**Two changes in behaviour.** Today the server notices that a visitor has left the queue and skips the work. In Django `web` gives up after a fixed time instead, and `scorer` skips work whose time is over. Somebody who leaves early can therefore still be scored once.
+
+An upload that does not say its size is refused at once with status 411 and `invalid_request`. Today it is read up to 3 MB. Android's usual HTTP libraries send the size.
 
 ## Limits
 
@@ -152,7 +154,7 @@ Python 3.12, Django 5.2 (the version with long support), Django REST Framework, 
 ## How we know that it works
 
 - `tests/acceptance/` does not change and passes on Django. Its helper sends a key.
-- Every behaviour that `tests/` checks today has a test in Django, except the changed one above.
+- Every behaviour that `tests/` checks today has a test in Django, except the two changed ones above.
 - New tests: a blocked phone, two phones that cannot see each other's data, deletion that leaves nothing behind, a typed text that is not stored, an article with an unknown word, the lock after wrong passwords, a backup that can be restored.
 - The old code is removed only after that.
 
@@ -162,20 +164,21 @@ Each step is one pull request of at most 400 lines, without generated files.
 
 1. Django, PostgreSQL and Docker Compose, with `/health`.
 2. The `scorer` service.
-3. `POST /v1/scores` in `web`, all contract tests, and the FastAPI code removed. Removed lines can take this one over 400.
-4. Phones: accounts, keys, limits, blocking.
-5. The sign-in and articles.
-6. Stored scores and the report.
-7. Movies. **Needs a TMDB key from Nabiel.**
-8. Totals, overview and forecast.
-9. Daily deletion and backups.
-10. The guides for Android and hosting.
+3. `POST /v1/scores` in `web`, with all contract tests.
+4. The switch: Docker Compose, the guides, and the FastAPI code removed. Removed lines can take this one over 400.
+5. Phones: accounts, keys, limits, blocking.
+6. The sign-in and articles.
+7. Stored scores and the report.
+8. Movies. **Needs a TMDB key from Nabiel.**
+9. Totals, overview and forecast.
+10. Daily deletion and backups.
+11. The guides for Android and hosting, for everything new.
 
 ## Needs from Nabiel
 
-- **Permission to change `.github/workflows/ci.yml` once**, in step 1: the tests need PostgreSQL.
-- The admin password, in step 5.
-- A TMDB key, in step 7, after reading its terms. The app must show the [TMDB notice](https://developer.themoviedb.org/docs/faq), and free use is for non-commercial projects only.
+- Permission to change `.github/workflows/ci.yml` once, in step 1: the tests need PostgreSQL. **Given on 28 December 2026.**
+- The admin password, in step 6.
+- A TMDB key, in step 8, after reading its terms. The app must show the [TMDB notice](https://developer.themoviedb.org/docs/faq), and free use is for non-commercial projects only.
 - A privacy text for the app before anyone outside the team uses it.
 
 ## Not in this stage
@@ -184,7 +187,7 @@ Deployment, saved recordings (V-22), accounts with Google sign-in, moving to a n
 
 ## What is not checked
 
-- The memory that `web` and PostgreSQL need next to the model. It is measured in step 3.
+- The memory that `web` and PostgreSQL need next to the model. It is measured in step 4.
 - A free place for PostgreSQL. It matters only for the deployment.
 - The full TMDB terms, above all on how long data may be kept.
 - The privacy law. This page is not legal advice.
