@@ -1,6 +1,6 @@
 # Hosting the API
 
-For whoever looks after the server. Three containers: `web` answers the app, `scorer` holds the model, and `database` is PostgreSQL. The database is still empty, so there is nothing to back up yet.
+For whoever looks after the server. Three containers: `web` answers the app, `scorer` holds the model, and `database` is PostgreSQL. The database holds the phones and the admin.
 
 ## What it needs
 
@@ -30,6 +30,16 @@ curl localhost:8000/health
 The first build downloads about 3 GB. `{"status":"ok"}` means that it is ready. Is port 8000 taken? Put `VOISHY_PORT=8010` in `.env`.
 
 Only `web` can be reached, and only from the server itself. `web` and `scorer` cannot write to the disk. All three start again after a crash or a reboot. The scorer uses at most 3.5 GB of memory and 2 cores. It has no way to the internet.
+
+## The dashboard
+
+It is at `/admin/`. Make the one admin yourself. The command asks for an email address and a password, and shows neither in a log:
+
+```bash
+docker compose exec web python manage.py createsuperuser
+```
+
+A new password: the same with `changepassword <email>`. Five wrong passwords lock the sign-in for 15 minutes, for that email from that address. `docker compose restart web` ends a lock.
 
 ## HTTPS
 
@@ -87,7 +97,7 @@ Only a web server on the same computer may name the visitor's address: `compose.
 | Is the model off? | `/health` answers 503 and the app gets `server_busy`. `docker compose restart scorer` loads it again |
 | Update | `git pull && docker compose up -d --build` |
 | Go back | `git checkout <older commit> && docker compose up -d --build` |
-| Lower the limits | `VOISHY_PER_DAY=50` or `VOISHY_TOTAL_PER_DAY=200` in `.env`, then `docker compose up -d` |
+| Lower the limits | `VOISHY_PER_PHONE=50`, `VOISHY_PER_DAY=50` or `VOISHY_TOTAL_PER_DAY=200` in `.env`, then `docker compose up -d` |
 | Stop | `docker compose down` |
 | Remove everything | `docker compose down --rmi all && docker builder prune`, then delete the folder. Add `--volumes` only if the database may be lost too. `prune` also clears the build cache of other projects |
 
