@@ -1,6 +1,6 @@
 """Who is asking? gunicorn only knows the proxy in front of it."""
 
-from ipaddress import ip_address, ip_network
+from ipaddress import ip_address
 
 from django.conf import settings
 from django.http import HttpRequest
@@ -19,6 +19,6 @@ def visitor(request: HttpRequest) -> str:
 
 def _trusted(address: str) -> bool:
     try:
-        return any(ip_address(address) in ip_network(net) for net in settings.TRUSTED_PROXIES)
+        return any(ip_address(address) in net for net in settings.TRUSTED_PROXIES)
     except ValueError:
         return False

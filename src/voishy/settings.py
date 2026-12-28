@@ -1,6 +1,7 @@
 """One code base, two roles. `VOISHY_ROLE` is `web` (the default) or `scorer`."""
 
 import os
+from ipaddress import ip_network
 
 
 def _need(name: str) -> str:
@@ -40,7 +41,7 @@ SECRET_KEY = _need("VOISHY_SECRET_KEY")
 # Docker and the other service use these names. 10.0.2.2 is the emulator's name for this computer.
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "10.0.2.2", "scorer", *_list("VOISHY_HOSTS")]
 # Addresses or networks of the web server in front. Nobody else may name a visitor's address.
-TRUSTED_PROXIES = _list("VOISHY_TRUSTED_PROXIES")
+TRUSTED_PROXIES = [ip_network(part) for part in _list("VOISHY_TRUSTED_PROXIES")]
 SCORER_URL = os.environ.get("VOISHY_SCORER_URL") or "http://scorer:8000"
 ROOT_URLCONF = f"voishy.{ROLE}_urls"
 WSGI_APPLICATION = "voishy.wsgi.application"
@@ -89,6 +90,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [],
     "UNAUTHENTICATED_USER": None,
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_CONTENT_NEGOTIATION_CLASS": "voishy.negotiation.First",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "voishy.problems.answer",
 }

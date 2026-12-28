@@ -1,3 +1,4 @@
+from ipaddress import ip_network
 from pathlib import Path
 
 import pytest
@@ -22,13 +23,13 @@ PROXY = "172.31.250.1"
 )
 def test_only_the_proxy_may_name_the_visitor(settings, peer, header, expected):
     trusted = COMPOSE.split("VOISHY_TRUSTED_PROXIES: ")[1].split("\n")[0].strip()
-    settings.TRUSTED_PROXIES = [trusted]
+    settings.TRUSTED_PROXIES = [ip_network(trusted)]
     headers = {} if header is None else {"x-forwarded-for": header}
     assert visitor(RequestFactory().get("/", REMOTE_ADDR=peer, headers=headers)) == expected
 
 
 def test_two_proxies_in_a_row(settings):
-    settings.TRUSTED_PROXIES = [PROXY, "10.1.0.0/16"]
+    settings.TRUSTED_PROXIES = [ip_network(PROXY), ip_network("10.1.0.0/16")]
     headers = {"x-forwarded-for": "9.9.9.9, 203.0.113.9, 10.1.2.3"}
     request = RequestFactory().get("/", REMOTE_ADDR=PROXY, headers=headers)
     assert visitor(request) == "203.0.113.9"

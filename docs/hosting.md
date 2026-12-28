@@ -48,11 +48,13 @@ voishy.example.com {
     request_body {
         max_size 4MB
     }
-    reverse_proxy localhost:8000
+    reverse_proxy localhost:8000 {
+        request_buffers 4MB
+    }
 }
 ```
 
-The time limit stops visitors who start an upload and never finish it.
+The time limit stops visitors who start an upload and never finish it. Keep `request_buffers` too: it lets Caddy wait for slow uploads. Without it, 16 slow uploads at once stop the API for everybody. nginx below waits by itself.
 
 **A web server already runs there:** add a site to it. For nginx, next to the certificate settings:
 

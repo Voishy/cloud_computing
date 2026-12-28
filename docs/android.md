@@ -11,6 +11,7 @@ docker compose -f compose.yaml -f compose.fake.yaml up -d --build
 ```
 
 - The emulator reaches your computer at `http://10.0.2.2:8000`. Android blocks plain HTTP by default, so allow that address in a network security config **for debug builds only**.
+- A real phone on a USB cable: run `adb reverse tcp:8000 tcp:8000` and use `http://localhost:8000`.
 - The fake server checks uploads like the real one. Every third word needs practice. The word "blorpt" gives `unknown_words`, and "unclear" gives `recording_unclear`.
 - The fake server has the same limits as the real one. For a lot of testing, add `VOISHY_PER_MINUTE=1000`, `VOISHY_PER_DAY=100000` and `VOISHY_TOTAL_PER_DAY=100000` to `.env`.
 - Without Python: `npx @stoplight/prism-cli mock openapi.json`. It returns examples and does not check the recording.
