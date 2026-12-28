@@ -29,11 +29,13 @@ def known(number: str) -> bool:
 
 def register(number: str) -> tuple[Phone, str]:
     """The account of this number, made if needed, and its new key. The old key stops working."""
-    key, today = secrets.token_urlsafe(32), _today()
-    phone, _ = Phone.objects.get_or_create(number_hash=_fingerprint(number))
-    phone.key_hash, phone.last_seen = _fingerprint(key), today
-    phone.first_seen = phone.first_seen or today
-    phone.save(update_fields=["key_hash", "last_seen", "first_seen"])
+    key = secrets.token_urlsafe(32)
+    now = {"key_hash": _fingerprint(key), "last_seen": _today()}
+    phone, _ = Phone.objects.update_or_create(
+        number_hash=_fingerprint(number),
+        defaults=now,
+        create_defaults=now | {"first_seen": _today()},
+    )
     return phone, key
 
 
@@ -49,9 +51,12 @@ def find(key: str) -> Phone | None:
 def forget(phone: Phone) -> None:
     """Delete the account with everything that belongs to it. Only a block stays."""
     with transaction.atomic():
-        phone.delete()
-        if phone.blocked:
-            Phone.objects.create(number_hash=phone.number_hash, blocked=True)
+        row = Phone.objects.select_for_update().filter(pk=phone.pk).first()
+        if row is None:  # the same request twice
+            return
+        row.delete()
+        if row.blocked:
+            Phone.objects.create(number_hash=row.number_hash, blocked=True)
 
 
 def take_turn(phone: Phone) -> int | None:

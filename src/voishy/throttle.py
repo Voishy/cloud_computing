@@ -8,8 +8,7 @@ from django.http import HttpRequest, HttpResponse
 from rest_framework.request import Request
 from rest_framework.throttling import SimpleRateThrottle
 
-from voishy.practice.limits import household
-from voishy.practice.visitor import visitor
+from voishy.practice.visitor import home
 from voishy.problems import Problem, plain
 
 
@@ -18,7 +17,7 @@ class PerAddress(SimpleRateThrottle):
     scope, rate = "other", "60/min"
 
     def get_cache_key(self, request: Request | HttpRequest, view) -> str:
-        return f"{self.scope}-{household(visitor(request))}"
+        return f"{self.scope}-{home(request)}"
 
     def check(self, request: Request | HttpRequest) -> None:
         if not self.allow_request(request, None):  # type: ignore[arg-type]
@@ -30,6 +29,12 @@ class NewAccounts(PerAddress):
     scope, rate = "new-accounts", "10/day"
 
 
+class SignIns(PerAddress):
+    """The lock counts for each email. This one is for somebody who tries many."""
+
+    scope, rate = "sign-ins", "10/min"
+
+
 class Throttle:
     """Stands before the key is checked, so that wrong keys count as well."""
 
@@ -37,9 +42,11 @@ class Throttle:
         self.get_response = get_response
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
-        if request.path.startswith("/v1/") and request.path != "/v1/scores":
-            try:
+        try:
+            if request.path == "/admin/login/" and request.method == "POST":
+                SignIns().check(request)
+            elif request.path.startswith("/v1/") and request.path != "/v1/scores":
                 PerAddress().check(request)
-            except Problem as problem:
-                return plain(problem)
+        except Problem as problem:
+            return plain(problem)
         return self.get_response(request)

@@ -123,3 +123,22 @@ def test_cookies_only_travel_over_https_when_there_is_a_domain():
     assert start(show, VOISHY_HOSTS="").stdout.strip() == "False False []"
     with_domain = start(show, VOISHY_HOSTS="voishy.example.com").stdout.strip()
     assert with_domain == "True True ['https://voishy.example.com']"
+
+
+def test_a_home_with_many_ipv6_addresses_is_locked_as_one(nabiel):
+    tries = [sign_in(password="wrong", address=f"2001:db8:1:2::{i}") for i in range(5)]
+    assert tries[-1].status_code == 429
+    assert sign_in(address="2001:db8:1:2:ffff::9").status_code == 429
+    assert sign_in(address="2001:db8:1:3::1").status_code == 302
+
+
+def test_trying_many_emails_is_slowed_down(nabiel):
+    """Each try costs the server a slow password hash."""
+    tries = [sign_in(f"{i}@example.com", "wrong").status_code for i in range(11)]
+    assert tries == [200] * 10 + [429]
+    assert sign_in(address="198.51.100.7").status_code == 302
+
+
+def test_the_dashboard_shows_no_lists_that_are_always_empty(admin):
+    page = admin.get("/admin/").content.decode()
+    assert "Phones" in page and "Access" not in page and "Groups" not in page

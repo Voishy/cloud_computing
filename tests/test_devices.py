@@ -1,6 +1,8 @@
+import threading
 from datetime import timedelta
 
 import pytest
+from django.db import connection
 from django.utils import timezone
 from test_scores import ask, code
 
@@ -187,3 +189,38 @@ def test_a_phone_deleted_just_before_its_turn(client, monkeypatch):
     Phone.objects.all().delete()
     monkeypatch.setattr(accounts, "find", lambda key: phone)
     assert code(ask(client)) == (401, "device_unknown")
+
+
+def test_a_block_that_comes_just_before_the_deletion_stays(db):
+    phone, _ = accounts.register(NUMBER)
+    Phone.objects.update(blocked=True)  # `phone` does not know it yet
+    accounts.forget(phone)
+    assert Phone.objects.get().blocked
+    accounts.forget(phone)  # the same request once more
+    assert Phone.objects.count() == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_signing_up_and_deleting_at_the_same_time():
+    failed = []
+
+    def work(change):
+        try:
+            for _ in range(100):
+                change()
+        except Exception as error:  # noqa: BLE001 - whatever it is, the app would get a 500
+            failed.append(repr(error))
+        finally:
+            connection.close()
+
+    def delete():
+        for phone in Phone.objects.all():
+            accounts.forget(phone)
+
+    jobs = [delete, lambda: accounts.register(NUMBER)]
+    threads = [threading.Thread(target=work, args=(job,)) for job in jobs]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert not failed

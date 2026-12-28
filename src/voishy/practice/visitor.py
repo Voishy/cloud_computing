@@ -5,6 +5,8 @@ from ipaddress import ip_address
 from django.conf import settings
 from django.http import HttpRequest
 
+from voishy.practice.limits import household
+
 
 def visitor(request: HttpRequest) -> str:
     """The last address that a trusted proxy named. What stands before it can be forged."""
@@ -15,6 +17,11 @@ def visitor(request: HttpRequest) -> str:
             break
         address = _without_port(before)
     return address
+
+
+def home(request: HttpRequest) -> str:
+    """The visitor, but one name for all IPv6 addresses of a home."""
+    return household(visitor(request))
 
 
 def _without_port(address: str) -> str:

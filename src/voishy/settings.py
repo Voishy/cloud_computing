@@ -98,13 +98,14 @@ SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = bool(HOSTS)
 CSRF_TRUSTED_ORIGINS = [f"https://{name}" for name in HOSTS]
 # Counting in memory keeps addresses out of the database. A restart ends a lock.
 SILENCED_SYSTEM_CHECKS = ["axes.W001"]  # it warns about several processes, and there is one
+AXES_ENABLE_ADMIN = False  # its lists read the database, so they would always be empty
 AXES_HANDLER = "axes.handlers.cache.AxesCacheHandler"
 AXES_USERNAME_FORM_FIELD = "username"  # so the form calls it. Without this nothing locks.
 AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = timedelta(minutes=15)
 AXES_RESET_COOL_OFF_ON_FAILURE_DURING_LOCKOUT = False
 AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
-AXES_CLIENT_IP_CALLABLE = "voishy.practice.visitor.visitor"
+AXES_CLIENT_IP_CALLABLE = "voishy.practice.visitor.home"
 # The style files of the dashboard, collected while the image is built.
 STATIC_URL = "/static/"
 STATIC_ROOT = Path(__file__).parents[2] / "static"
@@ -162,6 +163,7 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     "SERVE_AUTHENTICATION": [],
     "COMPONENT_SPLIT_REQUEST": True,
+    "COMPONENT_SPLIT_PATCH": False,
 }
 
 REST_FRAMEWORK = {

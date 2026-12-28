@@ -122,20 +122,21 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/PatchedAccountRequest"
+                                "$ref": "#/components/schemas/AccountRequest"
                             }
                         },
                         "application/x-www-form-urlencoded": {
                             "schema": {
-                                "$ref": "#/components/schemas/PatchedAccountRequest"
+                                "$ref": "#/components/schemas/AccountRequest"
                             }
                         },
                         "multipart/form-data": {
                             "schema": {
-                                "$ref": "#/components/schemas/PatchedAccountRequest"
+                                "$ref": "#/components/schemas/AccountRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "security": [
                     {
@@ -486,6 +487,18 @@
                     "nickname"
                 ]
             },
+            "AccountRequest": {
+                "type": "object",
+                "properties": {
+                    "nickname": {
+                        "type": "string",
+                        "maxLength": 30
+                    }
+                },
+                "required": [
+                    "nickname"
+                ]
+            },
             "CodeEnum": {
                 "enum": [
                     "upload_too_large",
@@ -543,15 +556,6 @@
                     "key",
                     "nickname"
                 ]
-            },
-            "PatchedAccountRequest": {
-                "type": "object",
-                "properties": {
-                    "nickname": {
-                        "type": "string",
-                        "maxLength": 30
-                    }
-                }
             },
             "ProblemBody": {
                 "type": "object",

@@ -39,7 +39,7 @@ It is at `/admin/`. Make the one admin yourself. The command asks for an email a
 docker compose exec web python manage.py createsuperuser
 ```
 
-A new password: the same with `changepassword <email>`. Five wrong passwords lock the sign-in for 15 minutes, for that email from that address. `docker compose restart web` ends a lock.
+A new password: the same with `changepassword <email>`, with the email in small letters. Five wrong passwords lock the sign-in for 15 minutes, for that email from that address. `docker compose restart web` ends a lock.
 
 ## HTTPS
 
