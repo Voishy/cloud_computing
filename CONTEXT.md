@@ -11,3 +11,5 @@
 | **Unclear** | The recording does not hold the text: silence, noise or something else. No score is given |
 | **Unknown word** | A word without a known pronunciation, such as a name or a number in digits |
 | **Scorer** | The part that turns a recording and a text into scores. Real or fake |
+| **Web** | The service that the app talks to. It has the database and the limits |
+| **Scorer service** | The service that holds the scorer and its queue. Only web talks to it |

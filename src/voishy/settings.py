@@ -45,6 +45,7 @@ SCORER_URL = os.environ.get("VOISHY_SCORER_URL") or "http://scorer:8000"
 ROOT_URLCONF = f"voishy.{ROLE}_urls"
 WSGI_APPLICATION = "voishy.wsgi.application"
 APPEND_SLASH = False
+TIME_ZONE = "UTC"
 USE_TZ = True
 
 INSTALLED_APPS = ["rest_framework", "drf_spectacular", "voishy.practice", "voishy.scorer"]
