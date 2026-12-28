@@ -7,12 +7,13 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from starlette.datastructures import Headers
+from starlette.datastructures import FormData, Headers
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 log = logging.getLogger("voishy")
 MEDIA_TYPE = "application/problem+json"
+TEXT_EMPTY = "Send the sentence that was read."
 Code = Literal[
     "upload_too_large",
     "not_wav",
@@ -142,6 +143,9 @@ def add_handlers(app: FastAPI, max_upload_bytes: int) -> None:
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, error: RequestValidationError):
         parts = sorted({str(e["loc"][-1]) for e in error.errors()})
+        # The framework calls an empty field a missing one.
+        if parts == ["text"] and isinstance(error.body, FormData) and "text" in error.body:
+            return _answer(Problem("text_empty", TEXT_EMPTY), request.scope)
         problem = Problem("invalid_request", f"Missing or wrong: {', '.join(parts)}.")
         return _answer(problem, request.scope)
 

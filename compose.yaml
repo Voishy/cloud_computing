@@ -9,6 +9,9 @@ services:
       VOISHY_PER_MINUTE: ${VOISHY_PER_MINUTE:-10}
       VOISHY_PER_DAY: ${VOISHY_PER_DAY:-100}
       VOISHY_TOTAL_PER_DAY: ${VOISHY_TOTAL_PER_DAY:-500}
+      # Only this network's own door, where the web server on this computer comes in.
+      FORWARDED_ALLOW_IPS: 172.31.250.1
+    networks: [front]
     mem_limit: 3500m
     memswap_limit: 3500m
     cpus: 2
@@ -20,3 +23,8 @@ services:
     security_opt: ["no-new-privileges:true"]
     logging:
       options: {max-size: "10m", max-file: "3"}
+
+networks:
+  front:
+    ipam:
+      config: [{subnet: 172.31.250.0/24, gateway: 172.31.250.1}]

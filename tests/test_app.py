@@ -1,7 +1,10 @@
+import io
 import json
 from pathlib import Path
 
+import numpy as np
 import pytest
+import soundfile as sf
 from conftest import make_audio
 from fastapi.testclient import TestClient
 
@@ -85,3 +88,17 @@ def test_any_unexpected_error_has_the_usual_shape(caplog):
     answer = ask(Scores(one_word_too_many))
     assert (answer.status_code, answer.json()["code"]) == (500, "internal_error")
     assert "ValueError" in caplog.text
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf])
+def test_a_recording_with_impossible_numbers_is_not_usable(send, bad):
+    file = io.BytesIO()
+    sf.write(file, np.array([0.0, bad, 0.0] * 1000), 16000, format="WAV", subtype="FLOAT")
+    answer = send(audio=file.getvalue())
+    assert (answer.status_code, answer.json()["code"]) == (415, "not_wav")
+
+
+@pytest.mark.parametrize("text", ["", " "])
+def test_no_text_at_all_is_empty_like_only_spaces(send, text):
+    answer = send(text)
+    assert (answer.status_code, answer.json()["code"]) == (422, "text_empty")

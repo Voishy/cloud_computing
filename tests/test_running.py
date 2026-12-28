@@ -1,8 +1,15 @@
+import asyncio
 import logging
+import socket
 import threading
+import time
+from pathlib import Path
 
+import httpx2
+import uvicorn
 from conftest import make_audio
 from fastapi.testclient import TestClient
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from voishy_api.app import create_app
 from voishy_api.scoring import FakeScorer
@@ -101,3 +108,64 @@ def test_the_log_names_every_kind_of_error(caplog):
         client.post("/v1/scores", files={"audio": b"0" * 3_100_000}, data={"text": "sea"})
     lines = str([r.getMessage() for r in caplog.records if r.name == "voishy"])
     assert "422 invalid_request" in lines and "413 upload_too_large" in lines
+
+
+def test_nobody_is_scored_after_leaving_the_queue():
+    class Blocked(FakeScorer):
+        started, gate, texts = threading.Event(), threading.Event(), []
+
+        def score(self, wav, text):
+            self.texts.append(text)
+            self.started.set()
+            self.gate.wait(10)
+            return super().score(wav, text)
+
+    scorer = Blocked()
+    # A real server: the test client cannot hang up.
+    server = uvicorn.Server(uvicorn.Config(create_app(scorer), log_config=None))
+    with socket.socket() as door:
+        door.bind(("127.0.0.1", 0))
+        running = threading.Thread(target=server.run, kwargs={"sockets": [door]})
+        running.start()
+        url = f"http://127.0.0.1:{door.getsockname()[1]}/v1/scores"
+
+        def send(text, seconds):
+            files = {"audio": make_audio()}
+            return httpx2.post(url, files=files, data={"text": text}, timeout=seconds)
+
+        try:
+            first = threading.Thread(target=send, args=("first", 20))
+            first.start()
+            assert scorer.started.wait(10)
+            try:
+                send("gone", 1)
+            except httpx2.ReadTimeout:
+                pass
+            time.sleep(0.3)
+            scorer.gate.set()
+            first.join()
+            assert send("last", 10).status_code == 200
+        finally:
+            scorer.gate.set()
+            server.should_exit = True
+            running.join()
+    assert scorer.texts == ["first", "last"]
+
+
+def test_a_visitor_on_the_local_network_cannot_forge_an_address():
+    """The proxy adds the visitor's address at the end. Only the proxy itself may be skipped."""
+    compose = (Path(__file__).parents[1] / "compose.yaml").read_text()
+    trusted = compose.split("FORWARDED_ALLOW_IPS: ")[1].split("\n")[0].strip()
+    seen = []
+
+    async def app(scope, receive, send):
+        seen.append(scope["client"][0])
+
+    async def ask_as(visitor):
+        headers = [(b"x-forwarded-for", f"9.9.9.9, {visitor}".encode())]
+        scope = {"type": "http", "client": ("172.31.250.1", 1), "headers": headers}
+        await ProxyHeadersMiddleware(app, trusted)(scope, None, None)
+
+    for visitor in ("192.168.1.5", "172.16.0.9", "10.0.0.7", "203.0.113.9"):
+        asyncio.run(ask_as(visitor))
+    assert seen == ["192.168.1.5", "172.16.0.9", "10.0.0.7", "203.0.113.9"]

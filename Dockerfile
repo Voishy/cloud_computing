@@ -19,8 +19,8 @@ RUN python /tmp/download.py
 COPY src src
 # From here on nothing is downloaded.
 ENV PYTHONPATH=/app/src PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1
-# The nearest proxy may name the visitor's address: this computer and Docker's own networks.
-ENV FORWARDED_ALLOW_IPS=127.0.0.1,172.16.0.0/12,192.168.0.0/16
+# Who may name the visitor's address: nobody else, until the host sets its proxy (see compose.yaml).
+ENV FORWARDED_ALLOW_IPS=127.0.0.1
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --start-interval=2s \
     CMD ["python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health')"]

@@ -12,10 +12,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Annotated, BinaryIO
 
+import numpy as np
 import soundfile as sf
+from anyio import from_thread, move_on_after
 from fastapi import FastAPI, Form, Request, Response, UploadFile
 
-from voishy_api.errors import Problem, ProblemBody, add_handlers, describe
+from voishy_api.errors import TEXT_EMPTY, Problem, ProblemBody, add_handlers, describe
 from voishy_api.limits import Busy, Limiter, Turnstile
 from voishy_api.schemas import Health, Scores, SoundScore, WordScore
 from voishy_api.scoring import Rating, Scorer, Unclear, UnknownWords, Word, find_words
@@ -31,7 +33,7 @@ log = logging.getLogger("voishy")
 def _check_text(text: str, settings: Settings) -> list[Word]:
     words = find_words(text)
     if not words:
-        raise Problem("text_empty", "Send the sentence that was read.")
+        raise Problem("text_empty", TEXT_EMPTY)
     if len(words) > settings.max_words or len(text) > settings.max_characters:
         raise Problem("text_too_long", f"Send at most {settings.max_words} words.")
     return words
@@ -48,6 +50,18 @@ def _check_recording(file: BinaryIO, settings: Settings) -> None:
         raise Problem("not_wav", "Send WAV, 8 to 48 kHz, mono or stereo.")
     if about.frames > settings.max_seconds * about.samplerate:
         raise Problem("recording_too_long", f"Send at most {settings.max_seconds:g} seconds.")
+    if about.subtype in ("FLOAT", "DOUBLE"):  # only these can hold NaN or infinity
+        usable = np.isfinite(sf.read(file)[0]).all()
+        file.seek(0)
+        if not usable:
+            raise Problem("not_wav", "The recording holds values that are no sound.")
+
+
+async def _has_left(request: Request) -> bool:
+    # Not `request.is_disconnected()`: behind a middleware it always answers no.
+    with move_on_after(0.05):
+        return (await request.receive())["type"] == "http.disconnect"
+    return False
 
 
 def _ask(scorer: Scorer, file: BinaryIO, text: str) -> Rating:
@@ -150,6 +164,8 @@ def create_app(scorer: Scorer, settings: Settings | None = None) -> FastAPI:
                     detail = "The limit for this address or for today is reached."
                     raise Problem("too_many_requests", detail, retry_after=wait)
                 with turnstile.turn():
+                    if from_thread.run(_has_left, request):
+                        raise Problem("invalid_request", "The visitor has left.")
                     rating = _ask(scorer, audio.file, text)
         except Busy:
             detail = "Others are being scored."
