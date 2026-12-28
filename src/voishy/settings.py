@@ -14,6 +14,10 @@ def _number(name: str, default: int) -> int:
     return int(os.environ.get(name) or default)
 
 
+def _list(name: str) -> list[str]:
+    return [part.strip() for part in os.environ.get(name, "").split(",") if part.strip()]
+
+
 ROLE = os.environ.get("VOISHY_ROLE") or "web"
 if ROLE not in ("web", "scorer"):
     raise RuntimeError(f"VOISHY_ROLE is {ROLE!r}, and must be web or scorer.")
@@ -33,9 +37,11 @@ VOISHY = {
 
 DEBUG = False
 SECRET_KEY = _need("VOISHY_SECRET_KEY")
-# 10.0.2.2 is this computer, seen from the Android emulator.
-_HOSTS = os.environ.get("VOISHY_HOSTS") or "localhost,127.0.0.1,10.0.2.2,scorer"
-ALLOWED_HOSTS = [host.strip() for host in _HOSTS.split(",")]
+# Docker and the other service use these names. 10.0.2.2 is the emulator's name for this computer.
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "10.0.2.2", "scorer", *_list("VOISHY_HOSTS")]
+# Addresses or networks of the web server in front. Nobody else may name a visitor's address.
+TRUSTED_PROXIES = _list("VOISHY_TRUSTED_PROXIES")
+SCORER_URL = os.environ.get("VOISHY_SCORER_URL") or "http://scorer:8000"
 ROOT_URLCONF = f"voishy.{ROLE}_urls"
 WSGI_APPLICATION = "voishy.wsgi.application"
 APPEND_SLASH = False
