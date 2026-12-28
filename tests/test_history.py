@@ -1,7 +1,8 @@
 import logging
+import threading
 
 import pytest
-from django.db import DatabaseError
+from django.db import DatabaseError, connection, transaction
 from test_scores import ask, code
 
 from voishy.articles import texts
@@ -97,3 +98,37 @@ def test_a_practice_outlives_its_sentence(client, shore):
     texts.write(shore, ["All new."])
     assert Practice.objects.get().sentence is None
     assert PractisedWord.objects.count() == 3
+
+
+def test_a_link_with_a_text_that_no_table_can_hold(client, shore):
+    assert read(client, shore, 1, "she\0sells").status_code == 200
+    assert Practice.objects.get().sentence is None
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_edit_at_the_same_moment_loses_no_score(client, shore):
+    """The edit is not finished yet, so the sentence still seems to be there."""
+    answers = []
+
+    def read_and_leave():
+        answers.append(read(client, shore).status_code)
+        connection.close()
+
+    reading = threading.Thread(target=read_and_leave)
+    with transaction.atomic():
+        texts.write(shore, ["All new."])
+        reading.start()
+        reading.join(1)  # it waits for the edit now
+    reading.join(10)
+    assert answers == [200] and Practice.objects.get().sentence is None
+
+
+def test_the_admin_deletes_a_phone_without_a_list_of_its_history(admin, client, shore):
+    read(client, shore)
+    ticked = {"action": "delete_selected", "_selected_action": [Phone.objects.get().pk]}
+    one = f"/admin/devices/phone/{Phone.objects.get().pk}/delete/"
+    for page in (admin.get(one), admin.post("/admin/devices/phone/", ticked)):
+        shown = page.content.decode()
+        assert "whole history" in shown and "ractised" not in shown
+    assert admin.post("/admin/devices/phone/", ticked | {"post": "yes"}).status_code == 302
+    assert not Phone.objects.exists() and not PractisedWord.objects.exists()

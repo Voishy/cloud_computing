@@ -1,6 +1,7 @@
 import httpx2
 import pytest
 from django.apps import apps
+from django.contrib.admin.models import LogEntry
 from test_scores import code
 
 from voishy.articles import texts
@@ -128,3 +129,12 @@ def test_a_sentence_is_only_found_as_it_stands_now(published):
         assert texts.find(*wrong) is None
     Article.objects.update(published=False)
     assert texts.find(published.pk, 2, "By the sea.") is None
+
+
+def test_the_log_says_what_was_changed(admin, published):
+    page = f"/admin/articles/article/{published.pk}/change/"
+    same = "She sells.\r\nBy the sea."
+    fill(admin, page, published="on", text=same, title="New")
+    fill(admin, page, published="on", text="She sells.", title="New")
+    log = [entry.get_change_message() for entry in LogEntry.objects.order_by("pk")]
+    assert log == ["Changed Title.", "Changed Text."]

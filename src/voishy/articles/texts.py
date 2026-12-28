@@ -11,6 +11,7 @@ from voishy.articles.models import Article, Sentence
 @transaction.atomic
 def write(article: Article, lines: list[str]) -> None:
     """Replace the text. A sentence that stays the same keeps its row, and so its progress."""
+    _hold(article.pk)
     kept = defaultdict(list)
     for sentence in article.sentences.all():  # type: ignore[attr-defined]
         kept[sentence.text].append(sentence)
@@ -29,10 +30,16 @@ def write(article: Article, lines: list[str]) -> None:
 
 
 def find(article: int, number: int, text: str) -> Sentence | None:
-    """A sentence of a published article, if it still has this text."""
-    return Sentence.objects.filter(
-        article=article, article__published=True, number=number, text=text
-    ).first()
+    """A sentence of a published article, if it still has this text. Needs a transaction."""
+    held = _hold(article)
+    if held is None or not held.published or "\0" in text:
+        return None
+    return Sentence.objects.filter(article=held, number=number, text=text).first()
+
+
+def _hold(article: int) -> Article | None:
+    """Nobody else changes the text until the end of this transaction."""
+    return Article.objects.select_for_update().filter(pk=article).first()
 
 
 def finished(read: set[int]) -> list[int]:

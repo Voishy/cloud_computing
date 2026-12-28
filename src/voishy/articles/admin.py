@@ -9,8 +9,15 @@ from voishy.problems import Problem
 from voishy.words import check_text
 
 
+class Lines(forms.CharField):
+    def has_changed(self, initial: str | None, data: str | None) -> bool:
+        """Browsers send other line ends than the ones that were in the form."""
+        return (initial or "").splitlines() != (data or "").splitlines()
+
+
 class ArticleForm(forms.ModelForm):
-    text = forms.CharField(
+    text = Lines(
+        label="Text",
         widget=forms.Textarea(attrs={"rows": 25, "cols": 100}),
         help_text="One sentence on each line, at most 30 words.",
     )
