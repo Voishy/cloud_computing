@@ -2,7 +2,7 @@
 
 Backlog items: V-10, V-16, V-17, V-23, and V-02 and V-06 for this repo. Status: approved by Nabiel on 27 December 2026.
 
-**The server behind this contract is planned to change, see [server.md](server.md).**
+**Changed on 28 December 2026, see [server.md](server.md):** two Django services instead of approach A, a database, an account for each phone, and scores that are stored. This page is still right about the request, the answer, the errors and the limits of `POST /v1/scores`.
 
 ## Why
 
@@ -33,7 +33,7 @@ The model sits behind one small interface, so A can become B without changing th
 
 ## The API
 
-`POST /v1/scores`, multipart form: `audio` (WAV file) and `text`.
+`POST /v1/scores` with the header `Authorization: Bearer <key>`, multipart form: `audio` (WAV file), `text`, and for a sentence of an article its `article` and `sentence` numbers.
 
 ```json
 {
@@ -57,6 +57,8 @@ Errors use `application/problem+json` with `title`, `status`, `detail` and a fix
 
 | Status | `code` | The app should |
 |---|---|---|
+| 401 | `device_unknown` | Make the account again |
+| 403 | `device_blocked` | Tell the user |
 | 411 | `invalid_request` | Send the size of the upload (`Content-Length`) |
 | 413 | `upload_too_large` | Record again, shorter |
 | 415 | `not_wav` | Send WAV |
@@ -74,14 +76,15 @@ Errors use `application/problem+json` with `title`, `status`, `detail` and a fix
 |---|---|---|
 | Upload | 3 MB | 15 seconds of 44.1 kHz stereo WAV is 2.6 MB |
 | Scoring at the same time | 1, and 2 waiting | Memory, and 2 CPU cores |
+| Per phone | 100 a day, can be changed for each phone | One phone cannot use up everything |
 | Per address | 10 a minute, 300 a day | A key inside an APK can be read, so the server must limit |
 | All together | 500 a day | Protects the host's VPS |
 
-The values are settings. Counts are kept in memory and start again after a restart. People on one mobile network can share an address, so they can share a limit.
+The values are settings. The counts for addresses are kept in memory and start again after a restart. The one for each phone is in the database. People on one mobile network can share an address, so they can share a limit.
 
 ## Privacy
 
-Audio and text are never stored or logged. Logs hold the time, status, `code` and duration, and no address.
+Audio is never stored. A text is never stored or logged; for a sentence of an article, its words are stored with their scores. Logs hold the time, status, `code` and duration, and no address.
 
 ## Not in this stage
 

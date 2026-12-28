@@ -1,8 +1,8 @@
 # Voishy cloud
 
-The server between the Voishy Android app and its [scoring model](https://github.com/Voishy/machine_learning). The app sends one recorded sentence and its text, and gets a score for the sentence, each word and each sound.
+The server between the Voishy Android app and its [scoring model](https://github.com/Voishy/machine_learning). The app sends one recorded sentence and its text, and gets a score for the sentence, each word and each sound. The server also has articles, movies and a report of the progress for each phone, and a dashboard for the admin.
 
-**Status:** the API works with the real beta model, and is not online yet. The app uses it as in the [Android guide](docs/android.md), and [hosting](docs/hosting.md) explains the server. See the [spec](docs/specs/server.md) and why there are [two services](docs/decisions/2026-12-28-two-django-services.md). What came before: [the 2023 version](docs/legacy.md).
+**Status:** everything in the spec is built. It works with the real beta model, and is not online yet. The app uses it as in the [Android guide](docs/android.md), and [hosting](docs/hosting.md) explains the server. See the [spec](docs/specs/server.md) and why there are [two services](docs/decisions/2026-12-28-two-django-services.md). What came before: [the 2023 version](docs/legacy.md).
 
 ## Run it
 

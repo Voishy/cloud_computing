@@ -1,10 +1,10 @@
 # Spec: the Voishy server in Django
 
-Backlog items: V-10, V-19, V-20, V-21, V-23. **Status: approved by Nabiel on 28 December 2026. Nothing here is built.** Plan for the first steps: [the rewrite](../superpowers/plans/2026-12-28-django-rewrite.md). It replaces the draft for articles, movies and accounts. The contract of `POST /v1/scores` stays in [scoring-api.md](scoring-api.md).
+Backlog items: V-10, V-19, V-20, V-21, V-23. **Status: approved by Nabiel on 28 December 2026, and built. Not online yet.** Plans: [the rewrite](../superpowers/plans/2026-12-28-django-rewrite.md) and [steps 5 to 11](../superpowers/plans/2026-12-28-server-steps-5-to-11.md). It replaces the draft for articles, movies and accounts. The contract of `POST /v1/scores` stays in [scoring-api.md](scoring-api.md).
 
 ## Why
 
-The app needs articles, movies and a report of the user's progress. Nabiel needs one dashboard to manage them, and numbers to plan with. Today's server only scores and stores nothing. Django is chosen because it has logins, permissions, forms and database changes built in, and because it is widely used in industry. No app uses the server yet and nothing is deployed, so changing now is cheap.
+The app needs articles, movies and a report of the user's progress. Nabiel needs one dashboard to manage them, and numbers to plan with. The server before this one only scored and stored nothing. Django is chosen because it has logins, permissions, forms and database changes built in, and because it is widely used in industry. No app uses the server yet and nothing is deployed, so changing now is cheap.
 
 ## Decided by Nabiel, 28 December 2026
 
@@ -76,7 +76,7 @@ New error codes, in the shape that exists:
 
 ### Recognising a phone
 
-The app sends Android's `ANDROID_ID`. From Android 8 on it is different for every app and stays the same after a new installation, so the user keeps the report. A factory reset can change it. On Android 7 every app sees the same number, so there the app sends a random one, and a new installation is a new account.
+The app sends Android's `ANDROID_ID`: 8 to 64 letters, digits or hyphens. `9774d56d682e549c` is refused, because a known fault gave it to many old phones. From Android 8 on it is different for every app and stays the same after a new installation, so the user keeps the report. A factory reset can change it. On Android 7 every app sees the same number, so there the app sends a random one, and a new installation is a new account.
 
 - The server answers with a random key. It stores only fingerprints (hashes) of the number and the key.
 - Registering the same number again returns the same account with a new key. The old key stops working.
@@ -88,15 +88,21 @@ The app sends Android's `ANDROID_ID`. From Android 8 on it is different for ever
 
 | Table | Holds |
 |---|---|
-| Phone | Fingerprints, nickname, blocked or not, daily limit, first and last use |
+| Phone | Fingerprints, nickname, blocked or not, daily limit, the scores used today, first and last use |
 | Article | Title, level, source or author, sentences, draft or published |
 | Movie | Title, overview, poster, year, TMDB number or own entry, published or not |
 | Practice | Phone, time, score, model, and the article and sentence if there are any |
 | Practised word | Word and score. **Only for sentences of an article** |
-| Daily total | Day, model, number of phones, new phones, number of practices, average score. No identity |
-| Weekly word total | Week, model, word, how often, average score. No identity, and only words practised by at least 5 phones |
+| Daily total | Day, model, number of phones, new phones, number of practices, average score, and on a Sunday the phones of the whole week. No identity |
+| Weekly word total | Week, model, word, number of phones, how often, average score in which every phone counts once. No identity, and only words practised by at least 5 phones |
 
 A text that the user typed is never stored, and neither are its words, because it can be private. Only its score is.
+
+A sentence that no longer fits the article, because the admin changed it while the user was reading, still gets its score. It is stored like a typed text.
+
+On a day with only one phone, the daily total is that person's average, without a name.
+
+TMDB forbids keeping its data for more than 6 months. A movie from TMDB that could not be asked again for 180 days is deleted. Each one is asked again once a week, and one that TMDB no longer has is taken off the app.
 
 An article counts as finished when every sentence of the current version was scored at least once.
 
@@ -110,7 +116,7 @@ Django's own admin site, with three pages of our own:
 
 The forecast is a straight line through the last 8 weeks. Below 4 weeks of data it shows no forecast. A list shows words that score low for nearly everyone. That is a hint only: the word can be hard, or the scorer can be wrong. Without recordings this data cannot train the scorer.
 
-The sign-in locks for 15 minutes after 5 wrong passwords for the same email and address. The admin site keeps a log of every change.
+The sign-in locks for 15 minutes after 5 wrong passwords for the same email and address. The lock counts in memory, so no address reaches the database, and a restart ends a lock. The admin site keeps a log of every change.
 
 ## Scoring
 
@@ -135,7 +141,8 @@ An upload that does not say its size is refused at once with status 411 and `inv
 | Scores for each address | 10 a minute, 300 a day (today 100) |
 | Scores all together | 500 a day |
 | New accounts for each address | 10 a day |
-| Everything else for each address | 60 a minute |
+| Everything else under `/v1/` for each address | 60 a minute |
+| Sign-ins to the dashboard for each address | 10 a minute |
 
 The address limit goes up because phones on one network can share an address, and because a higher limit for one phone would otherwise have no effect. The limits per address and in total always win.
 
@@ -187,7 +194,7 @@ Deployment, saved recordings (V-22), accounts with Google sign-in, moving to a n
 
 ## What is not checked
 
-- The memory that `web` and PostgreSQL need next to the model. It is measured in step 4.
+- The search at the real TMDB: there is no key yet.
+- The Kotlin code in the guide has not been compiled.
 - A free place for PostgreSQL. It matters only for the deployment.
-- The full TMDB terms, above all on how long data may be kept.
 - The privacy law. This page is not legal advice.
