@@ -1,3 +1,4 @@
+import json
 import logging
 from datetime import timedelta
 
@@ -129,7 +130,7 @@ def test_picking_what_does_not_exist(admin, use, number):
         tmdb(httpx2.Response(401, json={})),
         tmdb(httpx2.ReadTimeout("x")),
         tmdb(httpx2.Response(200, text="<html>")),
-        tmdb(httpx2.Response(200, json={"results": [{"id": 1}]})),
+        tmdb(httpx2.Response(200, json={"results": 5})),
     ],
     ids=["no key", "odd key", "refused key", "timeout", "nonsense", "half an answer"],
 )
@@ -219,3 +220,71 @@ def test_one_strange_answer_does_not_stop_the_refresh(db):
 def test_an_error_of_tmdb_is_always_the_same_kind():
     with pytest.raises(TmdbOff):
         tmdb(httpx2.Response(200, json=[])).search("x")
+
+
+ODD = [
+    {"title": None},
+    {"title": "a\0b"},
+    {"title": "\ud800"},
+    {"overview": 5},
+    {"poster_path": "/" + "a" * 500},
+    {"poster_path": 7},
+    {"release_date": 2003},
+    {"id": -1},
+    {"id": 10**30},
+    {"id": "12"},
+    {"id": float("inf")},
+]
+
+
+@pytest.mark.parametrize("odd", ODD, ids=str)
+def test_an_odd_movie_is_never_stored_and_stops_nothing(admin, use, odd):
+    movie_from(9, 14)
+    good = movie_from(8, 12)
+
+    def handle(request):
+        body = FINDING | {"id": 14} | odd
+        if request.url.path.endswith("/12"):
+            body = FINDING
+        elif not request.url.path.endswith("/14"):
+            body = {"results": [body, FINDING]}
+        return httpx2.Response(200, text=json.dumps(body))
+
+    service = Tmdb(KEY, httpx2.MockTransport(handle))
+    assert [found.tmdb_id for found in service.search("x")] == [12]
+    refresh(service)
+    good.refresh_from_db()
+    assert good.title == "Finding Nemo"
+    assert Movie.objects.get(tmdb_id=14).title == "Old"
+    use(service)
+    Movie.objects.all().delete()
+    assert admin.post(TMDB, {"tmdb_id": "14"}).status_code == 302
+    assert not Movie.objects.exists()
+
+
+def test_another_movie_in_the_answer_changes_nothing(db):
+    movie_from(8, 14)
+    refresh(tmdb(httpx2.Response(200, json=FINDING)))
+    assert Movie.objects.get().title == "Old"
+
+
+def test_movies_with_strange_answers_do_not_use_up_the_patience(db):
+    for number in range(100, 105):
+        movie_from(20, number)
+    good = movie_from(8, 12)
+
+    def handle(request):
+        fine = request.url.path.endswith("/12")
+        return httpx2.Response(200 if fine else 500, json=FINDING)
+
+    refresh(Tmdb(KEY, httpx2.MockTransport(handle)))
+    good.refresh_from_db()
+    assert good.title == "Finding Nemo"
+
+
+def test_an_unpublished_movie_is_in_the_log_and_an_empty_answer_is_no_reason(db, caplog):
+    movie_from(8, 99)
+    refresh(tmdb(httpx2.Response(200, text="null")))
+    assert Movie.objects.get().published
+    refresh(tmdb())
+    assert not Movie.objects.get().published and "99" in caplog.text

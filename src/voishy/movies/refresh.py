@@ -7,7 +7,7 @@ from datetime import timedelta
 from django.utils import timezone
 
 from voishy.movies.models import Movie
-from voishy.movies.tmdb import Tmdb, TmdbOff
+from voishy.movies.tmdb import Strange, Tmdb, TmdbOff
 
 log = logging.getLogger("voishy")
 
@@ -19,13 +19,18 @@ def refresh(tmdb: Tmdb) -> None:
         row = Movie.objects.filter(pk=movie.pk)
         try:
             found = tmdb.movie(movie.tmdb_id)  # type: ignore[arg-type]
+        except Strange as error:
+            log.warning("movie %s not refreshed: %s", movie.tmdb_id, error)
+            continue
         except TmdbOff as error:
-            log.warning("movie not refreshed: %s", error)
+            log.warning("movies not refreshed: %s", error)
             failed += 1
             if failed == 3:
                 break
             continue
+        failed = 0
         if found is None:
+            log.warning("movie %s unpublished: TMDB no longer has it", movie.tmdb_id)
             row.update(published=False)
         else:
             row.update(**asdict(found) | {"refreshed": now})

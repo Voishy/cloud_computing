@@ -7,6 +7,7 @@
   <label for="q">Title:</label> <input id="q" name="q" value="{{ text }}" autofocus>
   <button class="button">Search</button> <a href="?top=1">Show the top-rated list</a>
 </form>
+<p>TMDB gives at most 20 movies. If yours is not here, type more of the title.</p>
 {% if error %}<p class="errornote">{{ error }} You can still <a href="{% url 'admin:movies_movie_add' %}">add a movie yourself</a>.</p>
 {% elif asked and not found %}<p>Nothing found.</p>{% endif %}
 {% if found %}<form method="post">{% csrf_token %}<table>

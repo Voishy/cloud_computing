@@ -72,7 +72,36 @@ def test_a_word_of_four_phones_leaves_no_trace(db):
     totals.make(MONDAY + timedelta(days=7))
     word = WeeklyWordTotal.objects.get()
     assert (word.week, word.model, word.word) == (MONDAY, "m1", "sea")
-    assert (word.times, word.average) == (5, 2.0)
+    assert (word.phones, word.times, word.average) == (5, 5, 2.0)
+
+
+def test_one_phone_that_practises_a_lot_does_not_make_a_word_look_hard(db):
+    for number in range(4):
+        practise(phone(number), words=[("sea", 10.0)])
+    practise(phone(4), words=[("sea", 1.0)] * 40)
+    totals.make(MONDAY + timedelta(days=7))
+    word = WeeklyWordTotal.objects.get()
+    assert (word.phones, word.times, word.average) == (5, 44, 8.2)
+
+
+def test_a_clock_that_is_behind_removes_nothing(db):
+    someone = phone(1)
+    practise(someone)
+    practise(someone, MONDAY + timedelta(days=3))
+    totals.make(MONDAY + timedelta(days=4))
+    with pytest.raises(totals.ClockIsBehind):
+        totals.make(MONDAY + timedelta(days=1))
+    assert DailyTotal.objects.filter(model="").count() == 4
+
+
+def test_days_that_were_counted_with_a_wrong_clock_are_counted_again(db):
+    someone = phone(1)
+    practise(someone)
+    totals.make(MONDAY + timedelta(days=30))
+    practise(someone, MONDAY + timedelta(days=1))
+    totals.make(MONDAY + timedelta(days=1))
+    totals.make(MONDAY + timedelta(days=2))
+    assert row(MONDAY + timedelta(days=1)) == (1, 0, 1, 8.0)
 
 
 def test_totals_stay_when_a_phone_is_deleted(db):
@@ -101,11 +130,16 @@ def test_the_overview(admin, after_new_year):
         for _ in range(count):
             practise(someone, MONDAY + timedelta(weeks=1 - i))
     practise(other, MONDAY + timedelta(weeks=2))  # this week is not over
-    WeeklyWordTotal.objects.create(week=MONDAY, model="m1", word="sixth", times=1, average=2.0)
     WeeklyWordTotal.objects.create(
-        week=MONDAY - timedelta(weeks=1), model="m1", word="sixth", times=3, average=6.0
+        week=MONDAY, model="m1", word="sixth", phones=5, times=99, average=2.0
     )
-    WeeklyWordTotal.objects.create(week=MONDAY, model="m1", word="easy", times=9, average=8.0)
+    WeeklyWordTotal.objects.create(
+        week=MONDAY - timedelta(weeks=1), model="m1", word="sixth", phones=15, times=1, average=6.0
+    )
+    WeeklyWordTotal.objects.create(
+        week=MONDAY, model="m1", word="easy", phones=9, times=9, average=8.0
+    )
+    totals.make(date(2027, 1, 6))
     shown = admin.get(OVERVIEW).context
     assert len(shown["weeks"]) == 12
     assert [week["practices"] for week in shown["weeks"]] == [0] * 8 + [10, 20, 30, 40]
@@ -122,7 +156,26 @@ def test_the_overview(admin, after_new_year):
         (1, 80),
     ]
     assert shown["forecast"][0]["start"] == MONDAY + timedelta(weeks=2)
-    assert [(w["word"], w["score"], w["count"]) for w in shown["words"]] == [("sixth", 5.0, 4)]
+    assert [(w["word"], w["score"], w["count"]) for w in shown["words"]] == [("sixth", 5.0, 100)]
+
+
+def test_the_overview_keeps_the_past_when_phones_are_deleted(admin, after_new_year):
+    people = [phone(number) for number in range(3)]
+    for someone in people:
+        practise(someone, score=7.0)
+        practise(someone, MONDAY + timedelta(days=6), score=9.0)
+    totals.make(date(2027, 1, 6))
+    for someone in people:
+        accounts.forget(someone)
+    week = {"start": MONDAY, "phones": 3, "practices": 6, "score": 8.0}
+    assert week in admin.get(OVERVIEW).context["weeks"]
+
+
+def test_a_week_that_is_not_counted_yet_is_not_shown_as_empty(admin, after_new_year):
+    practise(phone(1))
+    totals.make(MONDAY + timedelta(days=9))  # and then the daily work stopped
+    shown = admin.get(OVERVIEW).context["weeks"]
+    assert shown[-1]["start"] == MONDAY and shown[-1]["practices"] == 1
 
 
 def test_the_overview_says_what_it_is(admin):
@@ -135,7 +188,9 @@ def test_the_overview_is_only_for_the_admin(web):
 
 
 def test_totals_can_be_read_but_not_changed(admin, db):
-    DailyTotal.objects.create(day=MONDAY, phones=1, practices=1, average=7.0)
-    assert "Dec. 21, 2026" in admin.get("/admin/practice/dailytotal/").content.decode()
+    DailyTotal.objects.create(day=MONDAY, phones=1, practices=1, average=7.3333)
+    page = admin.get("/admin/practice/dailytotal/").content.decode()
+    assert "Dec. 21, 2026" in page and "all models" in page
+    assert "7.3" in page and "7.33" not in page
     assert admin.get("/admin/practice/dailytotal/add/").status_code == 403
     assert admin.get("/admin/practice/weeklywordtotal/").status_code == 200

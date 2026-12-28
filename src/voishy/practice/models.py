@@ -28,6 +28,8 @@ class DailyTotal(models.Model):
     phones = models.PositiveIntegerField()
     new_phones = models.PositiveIntegerField(null=True)  # only for all models together
     practices = models.PositiveIntegerField()
+    # Only on a Sunday, for all models together: the phones of the whole week.
+    week_phones = models.PositiveIntegerField(null=True, editable=False)
     average = models.FloatField("average score", null=True)
 
     class Meta:
@@ -43,8 +45,9 @@ class WeeklyWordTotal(models.Model):
     week = models.DateField()  # its Monday
     model = models.CharField(max_length=50)
     word = models.CharField(max_length=500)
+    phones = models.PositiveIntegerField()
     times = models.PositiveIntegerField()
-    average = models.FloatField("average score")
+    average = models.FloatField("average score")  # every phone counts once
 
     class Meta:
         constraints = (

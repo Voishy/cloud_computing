@@ -1,6 +1,8 @@
 """Numbers without identity. They stay when the history of a phone is deleted."""
 
+from collections import defaultdict
 from datetime import date, datetime, time, timedelta
+from statistics import mean
 
 from django.db import transaction
 from django.db.models import Avg, Count, Max, Min, QuerySet
@@ -17,12 +19,21 @@ COUNTS = {
 }
 
 
+class ClockIsBehind(Exception):
+    """There are practices from after today."""
+
+
 def begin(day: date) -> datetime:
     return datetime.combine(day, time(), timezone.get_default_timezone())
 
 
 def make(today: date) -> None:
     """The totals of every day before today that has none yet, and of every week that is over."""
+    if Practice.objects.filter(at__gte=begin(today + timedelta(days=1))).exists():
+        raise ClockIsBehind
+    # Left by a clock that was ahead. Those days are counted again when they are over.
+    DailyTotal.objects.filter(day__gte=today).delete()
+    WeeklyWordTotal.objects.filter(week__gte=today - timedelta(days=today.weekday())).delete()
     last = DailyTotal.objects.aggregate(day=Max("day"))["day"]
     day = _first_day() if last is None else last + timedelta(days=1)
     while day and day < today:
@@ -51,23 +62,29 @@ def _make_day(day: date) -> None:
 
 
 def _make_week(monday: date) -> None:
-    words = (
-        PractisedWord.objects.filter(practice__in=_between(monday, 7))
-        .values("practice__model", "word")
-        .annotate(
-            phones=Count("practice__phone", distinct=True),
-            times=Count("pk"),
-            average=Avg("score"),
-        )
-        .filter(phones__gte=FEWEST_PHONES)
-    )
+    practices = _between(monday, 7)
+    phones = practices.aggregate(phones=COUNTS["phones"])["phones"]
+    sunday = DailyTotal.objects.filter(day=monday + timedelta(days=6), model="")
+    sunday.update(week_phones=phones)
+    # First for each phone: somebody who repeats a hard word 40 times is still one person.
+    found = defaultdict(list)
+    for model, word, times, average in (
+        PractisedWord.objects.filter(practice__in=practices)
+        .values_list("practice__model", "word", "practice__phone")
+        .annotate(times=Count("pk"), average=Avg("score"))
+        .values_list("practice__model", "word", "times", "average")
+        .iterator()
+    ):
+        found[model, word].append((times, average))
     WeeklyWordTotal.objects.bulk_create(
         WeeklyWordTotal(
             week=monday,
-            model=found["practice__model"],
-            word=found["word"],
-            times=found["times"],
-            average=found["average"],
+            model=model,
+            word=word,
+            phones=len(each),
+            times=sum(times for times, _ in each),
+            average=mean(average for _, average in each),
         )
-        for found in words
+        for (model, word), each in found.items()
+        if len(each) >= FEWEST_PHONES
     )
