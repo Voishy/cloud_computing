@@ -1,6 +1,6 @@
 """How one phone is doing."""
 
-from datetime import date, datetime, time, timedelta
+from datetime import date, timedelta
 from typing import Any
 
 from django.db.models import Avg, Count
@@ -10,6 +10,7 @@ from django.utils import timezone
 from voishy.articles import texts
 from voishy.devices.models import Phone
 from voishy.practice.models import Practice, PractisedWord
+from voishy.practice.totals import begin
 
 WEEKS, WORDS = 12, 10
 NEEDS_PRACTICE_BELOW = 6
@@ -22,7 +23,7 @@ def monday(day: date) -> date:
 def report(phone: Phone) -> dict[str, Any]:
     mine = Practice.objects.filter(phone=phone)
     first = monday(timezone.now().date()) - timedelta(weeks=WEEKS - 1)
-    since = datetime.combine(first, time(), timezone.get_default_timezone())
+    since = begin(first)
     weeks = {
         week.date(): (count, score)
         for week, count, score in mine.filter(at__gte=since)

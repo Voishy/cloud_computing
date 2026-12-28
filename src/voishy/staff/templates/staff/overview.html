@@ -1,0 +1,23 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>All scores are <strong>beta</strong>. Weeks start on Monday, in UTC. This week is not in it, because it is not over.</p>
+<table>
+  <tr><th>Week from</th><th>Active phones</th><th>Recordings</th><th>Average score</th></tr>
+  {% for week in weeks %}<tr><td>{{ week.start|date:"j M Y" }}</td><td>{{ week.phones }}</td><td>{{ week.practices }}</td><td>{{ week.score|floatformat:1|default:"-" }}</td></tr>
+  {% endfor %}
+</table>
+<h2>Forecast</h2>
+{% if forecast %}<p>A straight line through the last 8 weeks. It knows nothing about holidays or a new version.</p>
+<table>
+  <tr><th>Week from</th><th>Active phones</th><th>Recordings</th></tr>
+  {% for week in forecast %}<tr><td>{{ week.start|date:"j M Y" }}</td><td>{{ week.phones }}</td><td>{{ week.practices }}</td></tr>
+  {% endfor %}
+</table>{% else %}<p>A forecast needs at least 4 weeks of use.</p>{% endif %}
+<h2>Words that score low for nearly everyone</h2>
+<p>This is a hint, not a proof: the word can be hard, or the scorer can be wrong. Only words that at least 5 phones practised in one week are counted.</p>
+{% if words %}<table>
+  <tr><th>Word</th><th>Average score</th><th>Times</th></tr>
+  {% for word in words %}<tr><td>{{ word.word }}</td><td>{{ word.score|floatformat:1 }}</td><td>{{ word.count }}</td></tr>
+  {% endfor %}
+</table>{% else %}<p>None yet.</p>{% endif %}
+{% endblock %}

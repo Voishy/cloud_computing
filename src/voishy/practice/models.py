@@ -18,3 +18,38 @@ class PractisedWord(models.Model):
     practice = models.ForeignKey(Practice, models.CASCADE)
     word = models.CharField(max_length=500)
     score = models.FloatField()
+
+
+class DailyTotal(models.Model):
+    """One day of everybody together. It stays when the phones are gone."""
+
+    day = models.DateField()
+    model = models.CharField(max_length=50, blank=True)  # empty: all models together
+    phones = models.PositiveIntegerField()
+    new_phones = models.PositiveIntegerField(null=True)  # only for all models together
+    practices = models.PositiveIntegerField()
+    average = models.FloatField("average score", null=True)
+
+    class Meta:
+        constraints = (models.UniqueConstraint(fields=("day", "model"), name="one_total_per_day"),)
+
+    def __str__(self) -> str:
+        return f"{self.day} {self.model}".strip()
+
+
+class WeeklyWordTotal(models.Model):
+    """Only words that at least 5 phones practised, so that nobody can be recognised."""
+
+    week = models.DateField()  # its Monday
+    model = models.CharField(max_length=50)
+    word = models.CharField(max_length=500)
+    times = models.PositiveIntegerField()
+    average = models.FloatField("average score")
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(fields=("week", "model", "word"), name="one_total_per_word"),
+        )
+
+    def __str__(self) -> str:
+        return f"{self.word}, week of {self.week}"

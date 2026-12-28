@@ -7,7 +7,7 @@ from math import ceil
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Min
 from django.utils import timezone
 
 from voishy.devices.models import Phone
@@ -85,3 +85,12 @@ def give_turn_back(phone: Phone) -> None:
 def hold(phone: Phone) -> bool:
     """Keep the account from being deleted until the end of this transaction. Is it still there?"""
     return Phone.objects.select_for_update().filter(pk=phone.pk).exists()
+
+
+def first_day() -> date | None:
+    """The day on which the first phone came."""
+    return Phone.objects.aggregate(day=Min("first_seen"))["day"]
+
+
+def new_on(day: date) -> int:
+    return Phone.objects.filter(first_seen=day).count()
