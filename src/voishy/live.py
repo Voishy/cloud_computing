@@ -1,6 +1,7 @@
 """Does this service answer? Only for Docker. The app asks `/health`."""
 
 from django.db import Error, connection
+from drf_spectacular.utils import extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -8,6 +9,7 @@ from rest_framework.views import APIView
 from voishy.problems import Problem
 
 
+@extend_schema(exclude=True)
 class Live(APIView):
     def get(self, request: Request) -> Response:
         try:

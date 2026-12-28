@@ -28,6 +28,6 @@ python -c "import secrets as s; print(f'VOISHY_SECRET_KEY={s.token_urlsafe(50)}\
 docker compose -f compose.next.yaml up -d --build
 ```
 
-The contract is [openapi.json](openapi.json). After a change to the API, write it again with `python -m voishy_api.openapi`.
+The contract is [openapi.json](openapi.json). After a change to the API, write it again with `python manage.py spectacular --format openapi-json --file openapi.json`. This needs the two secrets, and any value will do.
 
 The working rules are those of the [machine learning repo](https://github.com/Voishy/machine_learning/blob/main/docs/methodology.md). Most code in this repo is written with Claude (an AI coding agent) and reviewed by Nabiel Setiawan.

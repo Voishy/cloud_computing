@@ -1,0 +1,63 @@
+"""The answers of the API, for `openapi.json` and its pages."""
+
+from typing import Any, get_args
+
+from drf_spectacular.utils import OpenApiResponse
+from rest_framework import serializers
+
+from voishy.problems import MEDIA_TYPE, USUAL, Code
+
+
+class SoundScore(serializers.Serializer):
+    sound = serializers.CharField(help_text="A CMUdict sound without stress, such as `IY`.")
+    score = serializers.FloatField()
+
+
+class WordScore(serializers.Serializer):
+    text = serializers.CharField()
+    start = serializers.IntegerField(
+        help_text="Position in the sent text, in UTF-16 units as in Kotlin."
+    )
+    end = serializers.IntegerField(help_text="Position after the word.")
+    score = serializers.FloatField()
+    needs_practice = serializers.BooleanField(
+        help_text="False does not mean correct: the beta misses most badly said words."
+    )
+    sounds = SoundScore(many=True)
+
+
+class Scores(serializers.Serializer):
+    score = serializers.FloatField(help_text="0 to 10, not rescaled. Native speakers get about 8.")
+    words = WordScore(many=True)
+    model = serializers.CharField()
+
+
+class Sentence(serializers.Serializer):
+    audio = serializers.FileField(help_text="WAV, 8 to 48 kHz, mono or stereo, 15 seconds.")
+    text = serializers.CharField(help_text="The sentence that was read, at most 30 words.")
+
+
+class Health(serializers.Serializer):
+    status = serializers.CharField(help_text="`ok` or `loading`.")
+    model = serializers.CharField()
+
+
+class ProblemBody(serializers.Serializer):
+    title = serializers.CharField()
+    status = serializers.IntegerField()
+    detail = serializers.CharField()
+    code = serializers.ChoiceField(get_args(Code))
+    words = serializers.ListField(
+        child=serializers.CharField(), required=False, help_text="Only with `unknown_words`."
+    )
+
+
+def problems(*codes: Code) -> dict[Any, OpenApiResponse]:
+    """The error answers of an address, one for each status."""
+    names: dict[int, list[str]] = {}
+    for code in codes:
+        names.setdefault(USUAL[code][0], []).append(f"`{code}`")
+    return {
+        (status, MEDIA_TYPE): OpenApiResponse(ProblemBody, ", ".join(found))
+        for status, found in names.items()
+    }

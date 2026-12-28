@@ -1,16 +1,18 @@
 """Check the request, ask the scorer, shape the answer."""
 
-from typing import BinaryIO, cast
+from typing import BinaryIO, cast, get_args
 
 from django.apps import apps
 from django.conf import settings
+from drf_spectacular.utils import extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from voishy.practice import serializers as shapes
 from voishy.practice.apps import PracticeConfig
 from voishy.practice.visitor import visitor
-from voishy.problems import Problem
+from voishy.problems import Code, Problem
 from voishy.scorer.base import Rating
 from voishy.words import Word, find_words
 
@@ -24,6 +26,11 @@ def _practice() -> PracticeConfig:
 
 
 class Scores(APIView):
+    @extend_schema(
+        summary="Score one recorded sentence",
+        request={"multipart/form-data": shapes.Sentence},
+        responses={200: shapes.Scores, **shapes.problems(*get_args(Code))},
+    )
     def post(self, request: Request) -> Response:
         audio, text = request.FILES.get("audio"), request.POST.get("text")
         if audio is None or audio.file is None or text is None:
@@ -44,6 +51,9 @@ class Scores(APIView):
 
 
 class Health(APIView):
+    @extend_schema(
+        summary="Is the model ready?", responses={200: shapes.Health, 503: shapes.Health}
+    )
     def get(self, request: Request) -> Response:
         ready, model = _practice().scorer.status()
         body = {"status": "ok" if ready else "loading", "model": model}
