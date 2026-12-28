@@ -15,6 +15,19 @@ curl -F audio=@recording.wav -F "text=She sells sea shells" localhost:8000/v1/sc
 
 With the server running, `/docs` is Swagger UI, `/redoc` is the same reference to read, and `/openapi.json` is the contract.
 
+**Being built:** the same server in [Django](docs/specs/server.md), in `src/voishy`. Its tests need a database:
+
+```bash
+docker run -d --name voishy-test-db -p 127.0.0.1:5433:5432 -e POSTGRES_USER=voishy -e POSTGRES_DB=voishy -e POSTGRES_PASSWORD=only-for-tests postgres:17-alpine
+```
+
+To run it with Docker, write its two secrets once to `.env`, which git ignores. Then start it on port 8001:
+
+```bash
+python -c "import secrets as s; print(f'VOISHY_SECRET_KEY={s.token_urlsafe(50)}\nVOISHY_DB_PASSWORD={s.token_urlsafe(24)}')" >> .env
+docker compose -f compose.next.yaml up -d --build
+```
+
 The contract is [openapi.json](openapi.json). After a change to the API, write it again with `python -m voishy_api.openapi`.
 
 The working rules are those of the [machine learning repo](https://github.com/Voishy/machine_learning/blob/main/docs/methodology.md). Most code in this repo is written with Claude (an AI coding agent) and reviewed by Nabiel Setiawan.

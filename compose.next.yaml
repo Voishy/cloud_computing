@@ -1,0 +1,38 @@
+# The Django server while it is being built. compose.yaml still runs today's server.
+services:
+  database:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: voishy
+      POSTGRES_DB: voishy
+      POSTGRES_PASSWORD: ${VOISHY_DB_PASSWORD:?see the README}
+    volumes: ["database:/var/lib/postgresql/data"]
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "voishy"]
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+
+  web:
+    build: {context: ., dockerfile: Dockerfile.next, target: web}
+    image: voishy-web
+    restart: unless-stopped
+    depends_on: {database: {condition: service_healthy}}
+    ports: ["127.0.0.1:${VOISHY_WEB_PORT:-8001}:8000"]
+    environment:
+      VOISHY_SECRET_KEY: ${VOISHY_SECRET_KEY:?see the README}
+      VOISHY_DB_PASSWORD: ${VOISHY_DB_PASSWORD:?see the README}
+      VOISHY_HOSTS: ${VOISHY_HOSTS:-}
+    mem_limit: 512m
+    pids_limit: 100
+    read_only: true
+    tmpfs: ["/tmp:size=16m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      options: {max-size: "10m", max-file: "3"}
+
+volumes:
+  database:
