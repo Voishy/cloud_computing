@@ -8,12 +8,33 @@ services:
       POSTGRES_DB: voishy
       POSTGRES_PASSWORD: ${VOISHY_DB_PASSWORD:?see the README}
     volumes: ["database:/var/lib/postgresql/data"]
+    networks: [back]
     mem_limit: 256m
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "voishy"]
       interval: 10s
       start_period: 30s
       start_interval: 1s
+
+  scorer:
+    build: {context: ., dockerfile: Dockerfile.next, target: scorer}
+    image: voishy-scorer
+    restart: unless-stopped
+    environment:
+      VOISHY_SECRET_KEY: ${VOISHY_SECRET_KEY:?see the README}
+      VOISHY_WAITING: ${VOISHY_WAITING:-2}
+    networks: [back]
+    mem_limit: 3500m
+    memswap_limit: 3500m
+    cpus: 2
+    pids_limit: 200
+    read_only: true
+    # Recordings only touch memory, never the disk.
+    tmpfs: ["/tmp:size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      options: {max-size: "10m", max-file: "3"}
 
   web:
     build: {context: ., dockerfile: Dockerfile.next, target: web}
@@ -25,6 +46,7 @@ services:
       VOISHY_SECRET_KEY: ${VOISHY_SECRET_KEY:?see the README}
       VOISHY_DB_PASSWORD: ${VOISHY_DB_PASSWORD:?see the README}
       VOISHY_HOSTS: ${VOISHY_HOSTS:-}
+    networks: [front, back]
     mem_limit: 512m
     pids_limit: 100
     read_only: true
@@ -33,6 +55,11 @@ services:
     security_opt: ["no-new-privileges:true"]
     logging:
       options: {max-size: "10m", max-file: "3"}
+
+networks:
+  front:
+  back:
+    internal: true  # no way out, and no way in
 
 volumes:
   database:
