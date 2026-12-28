@@ -501,6 +501,161 @@
                 }
             }
         },
+        "/v1/movies": {
+            "get": {
+                "operationId": "v1_movies_list",
+                "summary": "All published movies",
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "key": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/MovieBody"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`device_unknown`"
+                    },
+                    "403": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`device_blocked`"
+                    },
+                    "429": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`too_many_requests`"
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`internal_error`"
+                    }
+                }
+            }
+        },
+        "/v1/movies/{number}": {
+            "get": {
+                "operationId": "v1_movies_retrieve",
+                "summary": "One movie",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "number",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "key": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MovieBody"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`not_found`"
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`device_unknown`"
+                    },
+                    "403": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`device_blocked`"
+                    },
+                    "429": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`too_many_requests`"
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`internal_error`"
+                    }
+                }
+            }
+        },
         "/v1/report": {
             "get": {
                 "operationId": "v1_report_retrieve",
@@ -819,6 +974,45 @@
                     "status"
                 ]
             },
+            "MovieBody": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "overview": {
+                        "type": "string",
+                        "description": "Can be empty."
+                    },
+                    "poster": {
+                        "type": "string",
+                        "description": "The https address of a picture. Can be empty."
+                    },
+                    "year": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "source": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SourceEnum"
+                            }
+                        ],
+                        "description": "Show the notice of TMDB with its movies.\n\n* `tmdb` - tmdb\n* `own` - own"
+                    }
+                },
+                "required": [
+                    "id",
+                    "overview",
+                    "poster",
+                    "source",
+                    "title",
+                    "year"
+                ]
+            },
             "NewKey": {
                 "type": "object",
                 "properties": {
@@ -1010,6 +1204,14 @@
                     "score",
                     "sound"
                 ]
+            },
+            "SourceEnum": {
+                "enum": [
+                    "tmdb",
+                    "own"
+                ],
+                "type": "string",
+                "description": "* `tmdb` - tmdb\n* `own` - own"
             },
             "WeakWord": {
                 "type": "object",
