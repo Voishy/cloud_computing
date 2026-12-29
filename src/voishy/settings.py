@@ -47,6 +47,8 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1", "10.0.2.2", "scorer", *HOSTS]
 # Addresses or networks of the web server in front. Nobody else may name a visitor's address.
 TRUSTED_PROXIES = [ip_network(part) for part in _list("VOISHY_TRUSTED_PROXIES")]
 SCORER_URL = os.environ.get("VOISHY_SCORER_URL") or "http://scorer:8000"
+# The "API Read Access Token" of https://www.themoviedb.org/settings/api. Works without.
+TMDB_KEY = os.environ.get("VOISHY_TMDB_KEY", "").strip()
 ROOT_URLCONF = f"voishy.{ROLE}_urls"
 WSGI_APPLICATION = "voishy.wsgi.application"
 APPEND_SLASH = False
@@ -74,6 +76,7 @@ if ROLE == "web":  # the scorer has no database and no dashboard
         "voishy.staff.apps.StaffConfig",
         "voishy.devices",
         "voishy.articles",
+        "voishy.movies",
     ]
     MIDDLEWARE.insert(3, "whitenoise.middleware.WhiteNoiseMiddleware")  # right after Security
     MIDDLEWARE += [

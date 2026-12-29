@@ -55,6 +55,8 @@ services:
       VOISHY_PER_MINUTE: ${VOISHY_PER_MINUTE:-10}
       VOISHY_PER_DAY: ${VOISHY_PER_DAY:-300}
       VOISHY_TOTAL_PER_DAY: ${VOISHY_TOTAL_PER_DAY:-500}
+      # Only for the search in the dashboard. Works without.
+      VOISHY_TMDB_KEY: ${VOISHY_TMDB_KEY:-}
     networks: [front, back]
     mem_limit: 512m
     pids_limit: 100
