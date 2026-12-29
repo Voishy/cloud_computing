@@ -67,3 +67,16 @@ def test_the_status_names_the_model(web, monkeypatch):
 def test_the_app_cannot_reach_these_paths():
     with pytest.raises(Resolver404):
         resolve("/internal/rate", "voishy.web_urls")
+
+
+def test_unknown_words_need_no_loaded_model_and_no_place(web, monkeypatch):
+    class Loading(FakeScorer):
+        def load(self):
+            time.sleep(1)
+
+    desk = Desk(Loading(), waiting=0)
+    monkeypatch.setattr(apps.get_app_config("scorer"), "desk", desk)
+    desk.start()
+    answer = web.post("/internal/words", data={"text": "She\nblorpt"})
+    assert (desk.ready, answer.status_code, answer.json()) == (False, 200, {"unknown": ["blorpt"]})
+    assert web.post("/internal/words").json()["code"] == "invalid_request"

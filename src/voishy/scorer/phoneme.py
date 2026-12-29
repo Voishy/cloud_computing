@@ -28,6 +28,13 @@ class PhonemeScorer:
         if isinstance(self._method, Phoneme):
             _ = self._method.models
 
+    def unknown_words(self, text: str) -> list[str]:
+        try:
+            self._method.lexicon.sounds(text)
+        except UnknownWord as error:
+            return list(dict.fromkeys(error.words))
+        return []
+
     def score(self, wav: Path, text: str) -> Rating:
         try:
             names = self._method.lexicon.sounds(text)

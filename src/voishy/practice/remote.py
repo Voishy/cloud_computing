@@ -42,6 +42,14 @@ class RemoteScorer:
         except (ValueError, KeyError, TypeError):
             raise Problem("internal_error", "Try again later.") from None
 
+    def unknown_words(self, text: str) -> list[str]:
+        """The words of this text that cannot be scored."""
+        try:
+            answer = self._http.post("/internal/words", data={"text": text}, timeout=5)
+            return answer.json()["unknown"]
+        except (httpx2.TransportError, ValueError, KeyError, TypeError):
+            raise Problem("server_busy", "The scorer does not answer.") from None
+
     def status(self) -> tuple[bool, str]:
         """Is the model ready, and what is its name?"""
         try:

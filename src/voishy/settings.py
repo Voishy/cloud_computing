@@ -73,6 +73,7 @@ if ROLE == "web":  # the scorer has no database and no dashboard
         "axes",
         "voishy.staff.apps.StaffConfig",
         "voishy.devices",
+        "voishy.articles",
     ]
     MIDDLEWARE.insert(3, "whitenoise.middleware.WhiteNoiseMiddleware")  # right after Security
     MIDDLEWARE += [

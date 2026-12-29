@@ -37,6 +37,161 @@
                 }
             }
         },
+        "/v1/articles": {
+            "get": {
+                "operationId": "v1_articles_list",
+                "summary": "All published articles",
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "key": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ArticleTitle"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`device_unknown`"
+                    },
+                    "403": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`device_blocked`"
+                    },
+                    "429": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`too_many_requests`"
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`internal_error`"
+                    }
+                }
+            }
+        },
+        "/v1/articles/{number}": {
+            "get": {
+                "operationId": "v1_articles_retrieve",
+                "summary": "One article, sentence by sentence",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "number",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "key": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ArticleBody"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`not_found`"
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`device_unknown`"
+                    },
+                    "403": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`device_blocked`"
+                    },
+                    "429": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`too_many_requests`"
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`internal_error`"
+                    }
+                }
+            }
+        },
         "/v1/device": {
             "get": {
                 "operationId": "v1_device_retrieve",
@@ -346,6 +501,73 @@
                 }
             }
         },
+        "/v1/report": {
+            "get": {
+                "operationId": "v1_report_retrieve",
+                "description": "Weeks start on Monday, in UTC. The scores are beta, and the app must say so.",
+                "summary": "How this phone is doing",
+                "tags": [
+                    "v1"
+                ],
+                "security": [
+                    {
+                        "key": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Report"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`device_unknown`"
+                    },
+                    "403": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`device_blocked`"
+                    },
+                    "429": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`too_many_requests`"
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemBody"
+                                }
+                            }
+                        },
+                        "description": "`internal_error`"
+                    }
+                }
+            }
+        },
         "/v1/scores": {
             "post": {
                 "operationId": "v1_scores_create",
@@ -499,6 +721,68 @@
                     "nickname"
                 ]
             },
+            "ArticleBody": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "level": {
+                        "type": "string",
+                        "description": "`A1`, `A2`, `B1`, `B2` or `C1`."
+                    },
+                    "author": {
+                        "type": "string",
+                        "description": "Can be empty."
+                    },
+                    "source": {
+                        "type": "string",
+                        "description": "Can be empty."
+                    },
+                    "sentences": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SentenceBody"
+                        }
+                    }
+                },
+                "required": [
+                    "author",
+                    "id",
+                    "level",
+                    "sentences",
+                    "source",
+                    "title"
+                ]
+            },
+            "ArticleTitle": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "level": {
+                        "type": "string",
+                        "description": "`A1`, `A2`, `B1`, `B2` or `C1`."
+                    },
+                    "author": {
+                        "type": "string",
+                        "description": "Can be empty."
+                    }
+                },
+                "required": [
+                    "author",
+                    "id",
+                    "level",
+                    "title"
+                ]
+            },
             "CodeEnum": {
                 "enum": [
                     "upload_too_large",
@@ -587,6 +871,47 @@
                     "title"
                 ]
             },
+            "Report": {
+                "type": "object",
+                "properties": {
+                    "beta": {
+                        "type": "boolean",
+                        "description": "Always true for now."
+                    },
+                    "practices": {
+                        "type": "integer",
+                        "description": "All scored recordings."
+                    },
+                    "finished_articles": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "description": "The `id` of each article of which every sentence was scored."
+                    },
+                    "weeks": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Week"
+                        },
+                        "description": "The last 12 weeks, the oldest first."
+                    },
+                    "words": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/WeakWord"
+                        },
+                        "description": "At most 10, the lowest first. From articles only."
+                    }
+                },
+                "required": [
+                    "beta",
+                    "finished_articles",
+                    "practices",
+                    "weeks",
+                    "words"
+                ]
+            },
             "Scores": {
                 "type": "object",
                 "properties": {
@@ -611,6 +936,23 @@
                     "words"
                 ]
             },
+            "SentenceBody": {
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "integer",
+                        "description": "From 1. Send it as `sentence` with a recording."
+                    },
+                    "text": {
+                        "type": "string",
+                        "description": "Send exactly this as `text` with a recording."
+                    }
+                },
+                "required": [
+                    "number",
+                    "text"
+                ]
+            },
             "SentenceRequest": {
                 "type": "object",
                 "properties": {
@@ -623,6 +965,14 @@
                         "type": "string",
                         "minLength": 1,
                         "description": "The sentence that was read, at most 30 words."
+                    },
+                    "article": {
+                        "type": "integer",
+                        "description": "The `id` of the article that holds this sentence, if any."
+                    },
+                    "sentence": {
+                        "type": "integer",
+                        "description": "The `number` of the sentence. Send both or neither."
                     }
                 },
                 "required": [
@@ -659,6 +1009,51 @@
                 "required": [
                     "score",
                     "sound"
+                ]
+            },
+            "WeakWord": {
+                "type": "object",
+                "properties": {
+                    "word": {
+                        "type": "string"
+                    },
+                    "score": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "The average, below 6."
+                    },
+                    "times": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "score",
+                    "times",
+                    "word"
+                ]
+            },
+            "Week": {
+                "type": "object",
+                "properties": {
+                    "start": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "A Monday."
+                    },
+                    "practices": {
+                        "type": "integer"
+                    },
+                    "score": {
+                        "type": "number",
+                        "format": "double",
+                        "nullable": true,
+                        "description": "The average, if there is one."
+                    }
+                },
+                "required": [
+                    "practices",
+                    "score",
+                    "start"
                 ]
             },
             "WordScore": {

@@ -25,7 +25,7 @@ class Answers(FakeScorer):
 
 def ask(web, text="secret sentence", audio=None, **options):
     files = {"audio": ("recording.wav", make_audio() if audio is None else audio)}
-    return web.post("/v1/scores", files=files, data={"text": text}, **options)
+    return web.post("/v1/scores", **{"files": files, "data": {"text": text}} | options)
 
 
 def code(answer):
