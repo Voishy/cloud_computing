@@ -1,6 +1,6 @@
 # Hosting the API
 
-For whoever looks after the server. Three containers: `web` answers the app, `scorer` holds the model, and `database` is PostgreSQL. The database holds the phones and the admin.
+For whoever looks after the server. Five containers: `web` answers the app and shows the dashboard, `scorer` holds the model, `database` is PostgreSQL, `jobs` does the daily work, and `backup` saves the database every day.
 
 ## What it needs
 
@@ -29,7 +29,7 @@ curl localhost:8000/health
 
 The first build downloads about 3 GB. `{"status":"ok"}` means that it is ready. Is port 8000 taken? Put `VOISHY_PORT=8010` in `.env`.
 
-Only `web` can be reached, and only from the server itself. `web` and `scorer` cannot write to the disk. All three start again after a crash or a reboot. The scorer uses at most 3.5 GB of memory and 2 cores. It has no way to the internet.
+Only `web` can be reached, and only from the server itself. `web` and `scorer` cannot write to the disk. All five start again after a crash or a reboot. The scorer uses at most 3.5 GB of memory and 2 cores. It has no way to the internet.
 
 ## The dashboard
 
@@ -40,6 +40,10 @@ docker compose exec web python manage.py createsuperuser
 ```
 
 A new password: the same with `changepassword <email>`, with the email in small letters. Five wrong passwords lock the sign-in for 15 minutes, for that email from that address. `docker compose restart web` ends a lock.
+
+Every Monday, look at the overview there. `docker compose ps` shows whether the daily work and the backup still run: both must be `healthy`.
+
+For the movie search, put the "API Read Access Token" of your TMDB account in `.env` as `VOISHY_TMDB_KEY=...`, then `docker compose up -d`. Without it you can still write movies yourself.
 
 ## HTTPS
 
@@ -95,13 +99,50 @@ Only a web server on the same computer may name the visitor's address: `compose.
 | Is it well? | `docker compose ps` |
 | What happened? | `docker compose logs --tail 50`: time, status and duration, never the text |
 | Is the model off? | `/health` answers 503 and the app gets `server_busy`. `docker compose restart scorer` loads it again |
-| Update | `git pull && docker compose up -d --build` |
-| Go back | `git checkout <older commit> && docker compose up -d --build` |
+| Make a backup now | `docker compose exec backup sh /backup.sh now` |
+| Update | Make a backup, then `git pull && docker compose up -d --build` |
+| Go back | `git checkout <older commit> && docker compose up -d --build`. If the tables changed since then, also restore the backup from before the update |
 | Lower the limits | `VOISHY_PER_PHONE=50`, `VOISHY_PER_DAY=50` or `VOISHY_TOTAL_PER_DAY=200` in `.env`, then `docker compose up -d` |
 | Stop | `docker compose down` |
 | Remove everything | `docker compose down --rmi all && docker builder prune`, then delete the folder. Add `--volumes` only if the database may be lost too. `prune` also clears the build cache of other projects |
 
-The counters of the limits start again after a restart.
+The counters for addresses start again after a restart. The one for each phone does not.
+
+## Every day
+
+At 01:00 UTC, at each start, and an hour after a failure, `jobs` writes the totals, deletes the accounts without use for 12 months, asks TMDB for changes and removes old sign-ins. Nothing is deleted if the totals fail. By hand: `docker compose exec jobs python manage.py daily`. Twice does no harm.
+
+`backup` saves the database once a day and removes old files before they are 14 days old, but only after a new one is good. If it is `unhealthy`, repair it soon: the old files then stay longer than the app promises. A backup does not hold `.env`, so keep a copy of that somewhere safe.
+
+**A copy on another computer** is up to you: these backups lie on the same disk as the database. This puts them in a folder that you can then copy:
+
+```bash
+docker compose cp backup:/backups ./voishy-backups
+```
+
+The files hold the scores of all users, and the admin's email address, password (as a hash) and open sign-ins. Keep them private, and delete your copies after 14 days too: the app promises that.
+
+## Restore a backup
+
+This replaces the whole database. Use the version of the code that made the backup, and update after that.
+
+```bash
+docker compose exec backup ls /backups
+docker compose stop web jobs
+docker compose exec backup sh /backup.sh restore <file name>
+docker compose up -d
+```
+
+- First it saves what is there now, and gives you the name of that file. That is the way back if something goes wrong.
+- Users who deleted their account after the backup was made would come back. So the command deletes every account that the database no longer has now.
+- **Did you delete accounts by mistake, or is the database broken?** Put `all` behind the file name. Then everything in the backup comes back, also accounts that users deleted, and it goes on if the database now cannot be saved. The app told those users that their data is gone, so delete them again if you know them.
+- A phone that registered after the backup makes its account again by itself.
+
+On a new server, start everything once and bring the file in like this. `docker compose cp` keeps the wrong owner. Then do the steps above.
+
+```bash
+docker compose exec -T backup sh -c 'cat > /backups/mine.dump' < mine.dump
+```
 
 ## Other hosts
 

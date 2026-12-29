@@ -48,15 +48,26 @@ def find(key: str) -> Phone | None:
     return phone
 
 
-def forget(phone: Phone) -> None:
-    """Delete the account with everything that belongs to it. Only a block stays."""
+def forget(phone: Phone, unused_since: date | None = None) -> None:
+    """Delete the account with everything that belongs to it. Only a block stays.
+
+    With `unused_since`: not if the phone was used on that day or later."""
     with transaction.atomic():
         row = Phone.objects.select_for_update().filter(pk=phone.pk).first()
         if row is None:  # the same request twice
             return
+        if unused_since and row.last_seen and row.last_seen >= unused_since:  # just came back
+            return
         row.delete()
         if row.blocked:
             Phone.objects.create(number_hash=row.number_hash, blocked=True)
+
+
+def forget_unused() -> None:
+    """Delete the accounts that nobody used for 12 months."""
+    limit = _today() - timedelta(days=365)
+    for phone in Phone.objects.filter(last_seen__lt=limit):
+        forget(phone, unused_since=limit)
 
 
 def take_turn(phone: Phone) -> int | None:
