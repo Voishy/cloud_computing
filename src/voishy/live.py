@@ -11,6 +11,8 @@ from voishy.problems import Problem
 
 @extend_schema(exclude=True)
 class Live(APIView):
+    authentication_classes = ()
+
     def get(self, request: Request) -> Response:
         try:
             with connection.cursor() as cursor:

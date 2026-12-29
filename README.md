@@ -11,7 +11,8 @@ Write the two secrets once to `.env`, which git ignores. Then start everything:
 ```bash
 python -c "import secrets as s; print(f'VOISHY_SECRET_KEY={s.token_urlsafe(50)}\nVOISHY_DB_PASSWORD={s.token_urlsafe(24)}')" >> .env
 docker compose up -d --build
-curl -F audio=@recording.wav -F "text=She sells sea shells" localhost:8000/v1/scores
+curl -H "Content-Type: application/json" -d '{"number": "any-long-number-for-a-try"}' localhost:8000/v1/devices  # gives a key
+curl -H "Authorization: Bearer <key>" -F audio=@recording.wav -F "text=She sells sea shells" localhost:8000/v1/scores
 ```
 
 The first build downloads about 3 GB. For work on the app, a [fake scorer](compose.fake.yaml) needs none of that.

@@ -9,6 +9,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from voishy.devices import accounts
+from voishy.devices.models import Phone
 from voishy.practice import serializers as shapes
 from voishy.practice.apps import PracticeConfig
 from voishy.practice.visitor import visitor
@@ -18,6 +20,7 @@ from voishy.words import Word, find_words
 
 NEEDS_PRACTICE_BELOW = 6
 # The model did no work for these, so they do not count.
+ERRORS = [code for code in get_args(Code) if code != "not_found"]
 FREE = ("not_wav", "recording_too_long", "server_busy")
 
 
@@ -29,16 +32,18 @@ class Scores(APIView):
     @extend_schema(
         summary="Score one recorded sentence",
         request={"multipart/form-data": shapes.Sentence},
-        responses={200: shapes.Scores, **shapes.problems(*get_args(Code))},
+        responses={200: shapes.Scores, **shapes.problems(*ERRORS), **shapes.NO_SIZE},
     )
     def post(self, request: Request) -> Response:
         audio, text = request.FILES.get("audio"), request.POST.get("text")
         if audio is None or audio.file is None or text is None:
             raise Problem("invalid_request", "Send audio and text.")
         words = _check_text(text)
-        limiter, address = _practice().limiter, visitor(request)
-        wait = limiter.take(address)
-        if wait is not None:
+        phone, limiter, address = cast(Phone, request.user), _practice().limiter, visitor(request)
+        if (wait := accounts.take_turn(phone)) is not None:
+            raise Problem("too_many_requests", "This phone is done for today.", retry_after=wait)
+        if (wait := limiter.take(address)) is not None:
+            accounts.give_turn_back(phone)
             detail = "The limit for this address or for today is reached."
             raise Problem("too_many_requests", detail, retry_after=wait)
         try:
@@ -46,11 +51,14 @@ class Scores(APIView):
         except Problem as problem:
             if problem.body["code"] in FREE:
                 limiter.give_back(address)
+                accounts.give_turn_back(phone)
             raise
         return Response(_shape(rating, words, model))
 
 
 class Health(APIView):
+    authentication_classes = ()
+
     @extend_schema(
         summary="Is the model ready?", responses={200: shapes.Health, 503: shapes.Health}
     )

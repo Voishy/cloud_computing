@@ -24,6 +24,9 @@ def test_the_contract_with_the_app_is_still_whole():
     assert not {path for path in SAVED["paths"] if "internal" in path or "live" in path}
     post = SAVED["paths"]["/v1/scores"]["post"]
     codes = {
+        "401": ["device_unknown"],
+        "403": ["device_blocked"],
+        "411": ["invalid_request"],
         "413": ["upload_too_large"],
         "415": ["not_wav"],
         "422": [
@@ -58,3 +61,9 @@ def test_the_pages_for_developers(web):
         answer = web.get(path)
         assert answer.status_code == 200 and "/openapi.json" in answer.text
     assert web.get("/openapi.json").json() == SAVED
+
+
+def test_the_nickname_is_needed_to_change_it():
+    body = SAVED["paths"]["/v1/device"]["patch"]["requestBody"]
+    assert body["content"]["application/json"]["schema"]["$ref"].endswith("/AccountRequest")
+    assert fields("AccountRequest") == ({"nickname"}, {"nickname"})

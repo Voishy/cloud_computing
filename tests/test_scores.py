@@ -6,6 +6,7 @@ import pytest
 from conftest import make_audio
 from django.apps import apps
 from django.core.files import uploadedfile
+from django.db import connection
 
 from voishy.practice.remote import RemoteScorer
 from voishy.scorer.base import FakeScorer, Rating
@@ -96,13 +97,18 @@ def test_a_mistake_does_not_cost_a_turn(serve, text, audio, status):
     assert ask(web).status_code == 200
 
 
-@pytest.mark.parametrize("text", ["this is unclear", "she blorpt"])
+@pytest.mark.parametrize("text", ["this is unclear", "she blorpt", "she crash"])
 def test_work_of_the_model_costs_a_turn(serve, text):
-    web = serve(per_minute=1)
-    assert ask(web, text).status_code == 422
+    class Crashing(FakeScorer):
+        def score(self, wav, text):
+            return 1 / 0 if "crash" in text else super().score(wav, text)
+
+    web = serve(Crashing(), per_minute=1)
+    assert ask(web, text).status_code in (422, 500)
     assert ask(web).status_code == 429
 
 
+@pytest.mark.django_db(transaction=True)  # the second thread has a connection of its own
 def test_a_full_queue_is_busy_and_costs_no_turn(serve):
     class Blocked(FakeScorer):
         started, gate = threading.Event(), threading.Event()
@@ -114,7 +120,12 @@ def test_a_full_queue_is_busy_and_costs_no_turn(serve):
 
     scorer = Blocked()
     web = serve(scorer, waiting=0, per_minute=2)
-    first = threading.Thread(target=ask, args=(web,))
+
+    def ask_and_leave():
+        ask(web)
+        connection.close()
+
+    first = threading.Thread(target=ask_and_leave)
     first.start()
     assert scorer.started.wait(10)
     for _ in range(3):

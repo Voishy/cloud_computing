@@ -129,3 +129,10 @@ def test_a_turn_from_yesterday_changes_nothing(clock):
     limiter.take("b")
     limiter.give_back("a")
     assert limiter.take("b") == 60
+
+
+def test_a_turn_given_back_leaves_no_address_behind(clock):
+    limiter = Limiter(1, 100, 500, clock)
+    limiter.take("a")
+    limiter.give_back("a")
+    assert not limiter._accepted

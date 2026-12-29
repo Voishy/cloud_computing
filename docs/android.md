@@ -13,7 +13,7 @@ docker compose -f compose.yaml -f compose.fake.yaml up -d --build
 - The emulator reaches your computer at `http://10.0.2.2:8000`. Android blocks plain HTTP by default, so allow that address in a network security config **for debug builds only**.
 - A real phone on a USB cable: run `adb reverse tcp:8000 tcp:8000` and use `http://localhost:8000`.
 - The fake server checks uploads like the real one. Every third word needs practice. The word "blorpt" gives `unknown_words`, and "unclear" gives `recording_unclear`.
-- The fake server has the same limits as the real one. For a lot of testing, add `VOISHY_PER_MINUTE=1000`, `VOISHY_PER_DAY=100000` and `VOISHY_TOTAL_PER_DAY=100000` to `.env`.
+- The fake server has the same limits as the real one. For a lot of testing, add `VOISHY_PER_PHONE=100000`, `VOISHY_PER_MINUTE=1000`, `VOISHY_PER_DAY=100000` and `VOISHY_TOTAL_PER_DAY=100000` to `.env`.
 - Without Python: `npx @stoplight/prism-cli mock openapi.json`. It returns examples and does not check the recording.
 
 ## 2. Record
@@ -115,4 +115,4 @@ Read the error body as `Problem` and choose by `code`, never by `detail`.
 
 ## 7. Security
 
-Put no secret in the app: anyone can read an APK. The API needs none. The server limits requests per address, and people on one mobile network can share an address.
+Put no secret in the app: anyone can read an APK. First ask `POST /v1/devices` for a key, and send it with every request (see `/docs`). Keep that key in the app's private storage. The server limits requests per address, and people on one mobile network can share an address.

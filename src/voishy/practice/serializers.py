@@ -61,3 +61,8 @@ def problems(*codes: Code) -> dict[Any, OpenApiResponse]:
         (status, MEDIA_TYPE): OpenApiResponse(ProblemBody, ", ".join(found))
         for status, found in names.items()
     }
+
+
+NO_SIZE = {
+    (411, MEDIA_TYPE): OpenApiResponse(ProblemBody, "`invalid_request`: send the Content-Length.")
+}

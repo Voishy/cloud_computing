@@ -9,7 +9,7 @@ from math import ceil
 MINUTE, DAY = 60, 86_400
 
 
-def _household(address: str) -> str:
+def household(address: str) -> str:
     """One home owns 2^64 IPv6 addresses, so those count as one."""
     try:
         parsed = ip_address(address)
@@ -42,19 +42,21 @@ class Limiter:
             now = self._now()
             if int(now // DAY) != self._day:
                 self._day, self._accepted = int(now // DAY), {}
-            mine = self._accepted.get(_household(address), [])
+            mine = self._accepted.get(household(address), [])
             everyone = sum(map(len, self._accepted.values()))
             if len(mine) >= self._per_day or everyone >= self._total:
                 return ceil(DAY - now % DAY)
             recent = [then for then in mine if now - then < MINUTE]
             if len(recent) >= self._per_minute:
                 return max(1, ceil(recent[0] + MINUTE - now))
-            self._accepted[_household(address)] = [*mine, now]
+            self._accepted[household(address)] = [*mine, now]
             return None
 
     def give_back(self, address: str) -> None:
         """The last request of this address was not its fault, so it does not count."""
         with self._lock:
-            mine = self._accepted.get(_household(address), [])
+            mine = self._accepted.get(household(address), [])
             if mine:
                 mine.pop()
+            if not mine:
+                self._accepted.pop(household(address), None)
