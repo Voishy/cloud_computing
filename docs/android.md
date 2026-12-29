@@ -44,7 +44,7 @@ chain.proceed(chain.request().newBuilder().header("Authorization", "Bearer $key"
 - If the server refuses the number with `invalid_request`, send a random UUID instead and keep that one. Some old phones share a faulty number.
 - **Whoever knows the number or the key can open the account.** Keep both in the app's private storage, leave them out of Android's backup (`android:allowBackup` or backup rules), and never log them.
 - Registering again gives a new key, and the old one stops working. So register only without a key, or after `device_unknown`.
-- `PATCH /v1/device` with `{"nickname": "Sari"}` changes the nickname. It is optional and may be empty.
+- `PATCH /v1/device` with `{"nickname": "Sari"}` changes the nickname. It is optional, has at most 30 characters and may be empty.
 - `DELETE /v1/device` deletes the account and its history. Ask first, forget the key, and say: "Copies in our backups are gone after 14 days."
 
 ## 3. Record

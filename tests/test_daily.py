@@ -71,6 +71,26 @@ def test_a_part_that_fails_does_not_stop_the_others(db, monkeypatch):
     assert not Session.objects.filter(pk=ended.pk).exists()
 
 
+def test_a_phone_that_comes_back_at_that_moment_stays(db):
+    old = phone(1, 400)
+    late = Phone.objects.get(pk=old.pk)
+    Phone.objects.update(last_seen=timezone.now().date())
+    accounts.forget(late, unused_since=timezone.now().date() - timedelta(days=365))
+    assert Phone.objects.get() == old
+
+
+@pytest.mark.parametrize("works", [True, False])
+def test_docker_sees_only_a_good_run(db, monkeypatch, tmp_path, works):
+    monkeypatch.setattr(daily, "DONE", tmp_path / "done")
+    if works:
+        call_command("daily")
+    else:
+        monkeypatch.setattr(totals, "make", broken)
+        with pytest.raises(SystemExit):
+            call_command("daily")
+    assert daily.DONE.exists() == works
+
+
 def test_the_movies_are_refreshed(db, monkeypatch):
     seen = []
     monkeypatch.setattr(daily, "refresh", seen.append)
@@ -98,4 +118,4 @@ def test_forever_goes_on_after_a_failure(monkeypatch):
     monkeypatch.setattr(totals, "make", broken)
     with pytest.raises(KeyboardInterrupt):
         call_command("daily", "--forever")
-    assert len(waits) == 3 and all(0 < wait <= 86_400 for wait in waits)
+    assert len(waits) == 3 and all(0 < wait <= 3600 for wait in waits)

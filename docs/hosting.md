@@ -110,9 +110,9 @@ The counters for addresses start again after a restart. The one for each phone d
 
 ## Every day
 
-At 01:00 UTC, and at each start, `jobs` writes the totals, deletes the accounts without use for 12 months, asks TMDB for changes and removes old sign-ins. Nothing is deleted if the totals fail. By hand: `docker compose exec jobs python manage.py daily`. Twice does no harm.
+At 01:00 UTC, at each start, and an hour after a failure, `jobs` writes the totals, deletes the accounts without use for 12 months, asks TMDB for changes and removes old sign-ins. Nothing is deleted if the totals fail. By hand: `docker compose exec jobs python manage.py daily`. Twice does no harm.
 
-`backup` saves the database once a day and removes files older than 14 days, but only after a new one is good. It does not hold `.env`, so keep a copy of that somewhere safe.
+`backup` saves the database once a day and removes old files before they are 14 days old, but only after a new one is good. If it is `unhealthy`, repair it soon: the old files then stay longer than the app promises. A backup does not hold `.env`, so keep a copy of that somewhere safe.
 
 **A copy on another computer** is up to you: these backups lie on the same disk as the database. This puts them in a folder that you can then copy:
 
@@ -120,25 +120,29 @@ At 01:00 UTC, and at each start, `jobs` writes the totals, deletes the accounts 
 docker compose cp backup:/backups ./voishy-backups
 ```
 
-The files hold the scores of all users. Keep them private, and delete your copies after 14 days too: the app promises that.
+The files hold the scores of all users, and the admin's email address, password (as a hash) and open sign-ins. Keep them private, and delete your copies after 14 days too: the app promises that.
 
 ## Restore a backup
 
-This replaces the whole database. Use the same version of the code as when the backup was made.
+This replaces the whole database. Use the version of the code that made the backup, and update after that.
 
 ```bash
 docker compose exec backup ls /backups
-docker compose exec backup sh /backup.sh now          # what is there now, just in case
 docker compose stop web jobs
-docker compose exec backup pg_restore --clean --if-exists --single-transaction -d voishy /backups/<file>
+docker compose exec backup sh /backup.sh restore <file name>
 docker compose up -d
 ```
 
-If `pg_restore` reports an error, nothing was changed.
-
-- Accounts that were deleted after the backup **come back**. Delete them again.
+- First it saves what is there now, and gives you the name of that file. That is the way back if something goes wrong.
+- Users who deleted their account after the backup was made would come back. So the command deletes every account that the database no longer has now.
+- **Did you delete accounts by mistake, or is the database broken?** Put `all` behind the file name. Then everything in the backup comes back, also accounts that users deleted, and it goes on if the database now cannot be saved. The app told those users that their data is gone, so delete them again if you know them.
 - A phone that registered after the backup makes its account again by itself.
-- On a new server: start everything once, then `docker compose cp <file> backup:/backups/` and the steps above.
+
+On a new server, start everything once and bring the file in like this. `docker compose cp` keeps the wrong owner. Then do the steps above.
+
+```bash
+docker compose exec -T backup sh -c 'cat > /backups/mine.dump' < mine.dump
+```
 
 ## Other hosts
 

@@ -41,9 +41,8 @@ class Command(BaseCommand):
             return
         while True:
             close_old_connections()  # the database may have been started again since yesterday
-            if self._run():
-                DONE.touch()
-            time.sleep(until_next(timezone.now()))
+            wait = 86_400 if self._run() else 3600  # after a failure, try again in an hour
+            time.sleep(min(wait, until_next(timezone.now())))
 
     def _run(self) -> bool:
         now = timezone.now()
@@ -54,7 +53,10 @@ class Command(BaseCommand):
             self._part("movies", lambda: refresh(apps.get_app_config("movies").tmdb)),  # type: ignore[attr-defined]
             self._part("sign-ins", Session.objects.filter(expire_date__lt=now).delete),
         ]
-        return counted and all(rest)
+        good = counted and all(rest)
+        if good:
+            DONE.touch()
+        return good
 
     def _part(self, name: str, work: Callable[[], object]) -> bool:
         try:
